@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin · Ular Tangga TKA</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="css/admin.css">
+<script src="js/vendor/supabase.js"></script>
+<script src="js/vendor/xlsx.full.min.js"></script>
+<script src="js/config.js"></script>
+<script type="module" src="js/admin.js"></script>
+</head>
+<body>
+<section id="login" class="login" hidden>
+  <form id="form-login" class="kartu">
+    <h1>Admin Ular Tangga TKA</h1>
+    <label>Username<input id="login-user" autocomplete="username" required></label>
+    <label>Password<input id="login-sandi" type="password" autocomplete="current-password" required></label>
+    <button class="btn utama">Masuk</button>
+    <p id="ket-demo" hidden>Mode demo: username <b>admin</b>, password <b>admin</b>.</p>
+  </form>
+</section>
+
+<div id="panel" hidden>
+  <header>
+    <b>Admin Ular Tangga TKA</b>
+    <nav id="nav">
+      <button data-tab="siswa" class="aktif">Siswa</button>
+      <button data-tab="soal">Soal</button>
+      <button data-tab="toko">Toko</button>
+      <button data-tab="laporan">Laporan</button>
+      <button data-tab="atur">Pengaturan</button>
+    </nav>
+    <button id="btn-keluar" class="btn">Keluar</button>
+  </header>
+
+  <main>
+    <section data-isi="siswa">
+      <div class="alat">
+        <input id="cari-siswa" type="search" placeholder="Cari nama atau email">
+        <span id="jumlah-online"></span>
+        <button id="muat-siswa" class="btn">Muat ulang</button>
+        <button id="reset-papan" class="btn bahaya">Reset papan</button>
+      </div>
+      <div class="gulung"><table>
+        <thead><tr><th>Status</th><th>Nama</th><th>Email</th><th>Kotak</th><th>Poin</th><th>Total poin</th><th>Finish</th><th>Aksi</th></tr></thead>
+        <tbody id="baris-siswa"></tbody>
+      </table></div>
+    </section>
+
+    <section data-isi="soal" hidden>
+      <div class="alat">
+        <input id="cari-soal" type="search" placeholder="Cari soal">
+        <select id="saring-mapel"></select>
+        <button id="tambah-soal" class="btn utama">Tambah soal</button>
+        <button id="sinkron" class="btn">Sinkronkan dari Sheets</button>
+      </div>
+      <div class="gulung"><table>
+        <thead><tr><th>Mapel</th><th>Materi</th><th>Soal</th><th>Kunci</th><th>Aktif</th><th>Aksi</th></tr></thead>
+        <tbody id="baris-soal"></tbody>
+      </table></div>
+    </section>
+
+    <section data-isi="toko" hidden>
+      <div class="gulung"><table>
+        <thead><tr><th>Kategori</th><th>Nama</th><th>Warna</th><th>Harga (poin)</th><th>Dijual</th><th></th></tr></thead>
+        <tbody id="baris-toko"></tbody>
+      </table></div>
+    </section>
+
+    <section data-isi="laporan" hidden>
+      <div class="alat">
+        <select id="jenis-laporan"><option value="nilai">Nilai per mapel</option><option value="finish">Finish dan poin</option></select>
+        <label class="sebaris">Dari <input id="dari" type="date"></label>
+        <label class="sebaris">Sampai <input id="sampai" type="date"></label>
+        <input id="cari-laporan" type="search" placeholder="Cari nama atau email">
+        <button id="unduh" class="btn utama">Unduh Excel</button>
+      </div>
+      <div class="gulung"><table>
+        <thead id="kepala-laporan"></thead>
+        <tbody id="baris-laporan"></tbody>
+      </table></div>
+    </section>
+
+    <section data-isi="atur" hidden>
+      <form id="form-atur" class="form">
+        <h2>Permainan</h2>
+        <label>Tema dunia<select id="atur-tema"><option value="pelangi">Langit Pelangi</option><option value="hutan">Hutan</option><option value="angkasa">Luar Angkasa</option></select></label>
+        <label>Waktu menjawab (detik)<input id="atur-detik" type="number" min="10" max="300" required></label>
+        <fieldset><legend>Mapel yang dimainkan</legend><div id="atur-mapel" class="pilihan"></div></fieldset>
+        <h2>Poin reward</h2>
+        <label>Finish<input id="atur-finish" type="number" min="0" required></label>
+        <label>Bonus akurasi<input id="atur-bonus" type="number" min="0" required></label>
+        <label>Batas akurasi untuk bonus (%)<input id="atur-batas" type="number" min="0" max="100" required></label>
+        <label>Finish pertama hari itu<input id="atur-pertama" type="number" min="0" required></label>
+        <button class="btn utama">Simpan pengaturan</button>
+      </form>
+      <form id="form-sandi" class="form">
+        <h2>Ganti password admin</h2>
+        <label>Password lama<input id="sandi-lama" type="password" autocomplete="current-password" required></label>
+        <label>Password baru (min. 8 karakter)<input id="sandi-baru" type="password" autocomplete="new-password" minlength="8" required></label>
+        <button class="btn">Ganti password</button>
+      </form>
+    </section>
+  </main>
+</div>
+
+<dialog id="dialog-soal">
+  <form id="form-soal" class="form">
+    <h2 id="judul-soal"></h2>
+    <label>Mapel<input name="mapel" required list="daftar-mapel"><datalist id="daftar-mapel"></datalist></label>
+    <label>Materi<input name="materi"></label>
+    <label>Soal<textarea name="soal" rows="3" required></textarea></label>
+    <label>Opsi A<input name="a" required></label>
+    <label>Opsi B<input name="b" required></label>
+    <label>Opsi C<input name="c" required></label>
+    <label>Opsi D<input name="d" required></label>
+    <label>Kunci<select name="kunci"><option>A</option><option>B</option><option>C</option><option>D</option></select></label>
+    <label>Pembahasan<textarea name="pembahasan" rows="2"></textarea></label>
+    <label>Link gambar (opsional, boleh link Google Drive)<input name="url_gambar"></label>
+    <label class="cek"><input name="aktif" type="checkbox"> Soal aktif</label>
+    <div class="alat"><button type="button" id="batal-soal" class="btn">Batal</button><button class="btn utama">Simpan soal</button></div>
+  </form>
+</dialog>
+
+<div id="pesan" class="pesan" hidden></div>
+</body>
+</html>

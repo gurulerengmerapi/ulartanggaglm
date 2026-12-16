@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#312e81">
+<title>Ular Tangga TKA</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<script src="js/vendor/supabase.js"></script>
+<script src="js/config.js"></script>
+<script type="module" src="js/game.js"></script>
+</head>
+<body data-tema="pelangi">
+
+<section id="layar-muat" class="layar tengah"><div class="putaran"></div><p>Memuat…</p></section>
+
+<section id="layar-login" class="layar tengah" hidden>
+  <div class="kartu kartu-kecil">
+    <h1>Ular Tangga TKA</h1>
+    <p>Jawab soal, kocok dadu, balapan ke kotak 100!</p>
+    <button id="btn-login" class="btn kuning">Masuk dengan Google</button>
+    <p id="ket-demo" class="kecil" hidden>Mode demo: belum terhubung ke server.</p>
+    <p id="ket-webview" class="kecil" hidden>Login Google tidak bisa dari dalam WhatsApp/Instagram/TikTok. Buka link ini di Chrome atau Safari.</p>
+  </div>
+</section>
+
+<section id="layar-profil" class="layar tengah" hidden>
+  <div class="kartu kartu-kecil">
+    <h2>Siapa yang main?</h2>
+    <div id="daftar-profil" class="daftar-profil"></div>
+    <form id="form-profil">
+      <input id="input-nama" maxlength="20" placeholder="Nama panggilan baru" autocomplete="off">
+      <button class="btn kuning">Tambah</button>
+    </form>
+    <button id="btn-logout" class="btn polos">Keluar akun</button>
+  </div>
+</section>
+
+<section id="layar-lobi" class="layar lobi" hidden>
+  <div class="pratinjau">
+    <canvas id="kanvas-avatar"></canvas>
+    <strong id="lobi-nama"></strong>
+    <button id="btn-ganti-profil" class="btn polos mini">Ganti pemain</button>
+  </div>
+  <div class="kartu toko">
+    <div class="baris"><h2>Atur karaktermu</h2><span class="poin" id="lobi-poin"></span></div>
+    <div id="tab-toko" class="tab"></div>
+    <div id="daftar-barang" class="barang"></div>
+    <div class="baris aksi">
+      <button id="btn-beli" class="btn ungu" hidden></button>
+      <button id="btn-main" class="btn kuning lebar">MAIN SEKARANG</button>
+    </div>
+  </div>
+</section>
+
+<section id="layar-main" class="layar main" hidden>
+  <canvas id="kanvas-papan"></canvas>
+  <div id="label-pemain"></div>
+  <div class="hud hud-profil"><span class="inisial" id="hud-inisial"></span><span><b id="hud-nama"></b><small id="hud-poin"></small></span></div>
+  <div class="hud hud-skor"><b id="hud-online">Skor live</b><ol id="hud-skor"></ol></div>
+  <div class="hud-tombol">
+    <button id="btn-kamera" aria-label="Ubah kamera"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+    <button id="btn-toko" aria-label="Toko karakter"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/></svg></button>
+    <button id="btn-peringkat" aria-label="Peringkat"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1 5 4 5M17 6h3c0 3-1 5-4 5M12 14v5M8 20h8"/></svg></button>
+    <button id="btn-suara" aria-label="Suara"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="gelombang" d="M17 9a4 4 0 0 1 0 6"/></svg></button>
+    <button id="btn-grafis" aria-label="Kualitas grafis">HD</button>
+    <button id="btn-penuh" aria-label="Layar penuh"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+  </div>
+  <button id="btn-kocok" class="kocok"><span class="dadu" id="dadu" data-n="5"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><b>KOCOK</b></button>
+  <div id="kabar" class="kabar" hidden></div>
+</section>
+
+<section id="layar-soal" class="layar soal" hidden>
+  <div class="kartu kartu-soal">
+    <div class="soal-kiri">
+      <div class="lencana"><span id="soal-mapel"></span><span id="soal-dadu" class="kuning-muda"></span></div>
+      <div class="soal-isi"><p id="soal-teks"></p><img id="soal-gambar" alt="Gambar soal" hidden></div>
+      <div class="waktu"><div class="batang"><div id="soal-batang"></div></div><b id="soal-detik"></b></div>
+    </div>
+    <div class="soal-kanan">
+      <div id="soal-opsi" class="opsi"></div>
+      <button id="btn-jawab" class="btn kuning" disabled>JAWAB</button>
+    </div>
+  </div>
+</section>
+
+<section id="layar-finish" class="layar finish" hidden>
+  <div class="finish-kiri">
+    <svg width="190" height="190" viewBox="0 0 230 230" aria-hidden="true"><path d="M62 30h106v54a53 53 0 0 1-106 0z" fill="#facc15"/><path d="M62 48H32c0 34 16 48 38 50M168 48h30c0 34-16 48-38 50" fill="none" stroke="#facc15" stroke-width="13"/><rect x="103" y="132" width="24" height="44" fill="#eab308"/><rect x="62" y="174" width="106" height="34" rx="10" fill="#a16207"/><path d="M115 52l10 21 23 3-17 16 5 23-21-11-21 11 5-23-17-16 23-3z" fill="#fff"/></svg>
+    <h1>FINISH!</h1>
+    <span id="finish-nama"></span>
+  </div>
+  <div class="kartu finish-kanan">
+    <div class="dua"><div class="kotak hijau"><small>Jawaban benar</small><b id="finish-benar"></b></div><div class="kotak biru"><small>Akurasi</small><b id="finish-akurasi"></b></div></div>
+    <div class="rincian" id="finish-rincian"></div>
+    <button id="btn-pembahasan" class="btn muda">Lihat pembahasan</button>
+    <div class="dua"><button id="btn-finish-toko" class="btn muda">Ke toko</button><button id="btn-main-lagi" class="btn kuning">MAIN LAGI</button></div>
+  </div>
+</section>
+
+<div id="modal" class="modal" hidden>
+  <div class="kartu">
+    <div class="baris"><h2 id="modal-judul"></h2><button id="modal-tutup" class="btn muda">Tutup</button></div>
+    <div id="modal-isi" class="modal-isi"></div>
+  </div>
+</div>
+
+<div id="pesan" class="pesan" hidden></div>
+
+<div class="putar">
+  <svg width="96" height="96" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 19h2"/></svg>
+  <h2>Putar HP-mu ya</h2>
+  <p>Game ini dimainkan dengan posisi mendatar (landscape).</p>
+</div>
+</body>
+</html>
