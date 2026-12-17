@@ -26,13 +26,32 @@ export function buatAvatar(tampilan, barang) {
   const ambil = k => barang.find(b => b.id === tampilan?.[k]) || {};
   const kulit = ambil('kulit').warna || '#fcd34d', baju = ambil('baju').warna || '#2563eb', celana = ambil('celana').warna || '#1e293b';
   const g = new T.Group();
-  box(g, .2, .42, .22, celana, -.115, .21, 0); box(g, .2, .42, .22, celana, .115, .21, 0);
-  box(g, .46, .46, .26, baju, 0, .65, 0);
+  const putri = ambil('gender').model === 'perempuan';
+  if (putri) {
+    [-.105, .105].forEach(x => { box(g, .15, .34, .17, kulit, x, .24, 0); box(g, .17, .1, .25, '#be185d', x, .05, .03); });
+    const rok = new T.Mesh(new T.CylinderGeometry(.33, .53, .3, 4, 1), M(celana, { flatShading: true }));
+    rok.geometry.rotateY(Math.PI / 4); rok.scale.z = .66; rok.position.y = .37; rok.castShadow = rok.receiveShadow = true; g.add(rok);
+  } else {
+    box(g, .2, .42, .22, celana, -.115, .21, 0); box(g, .2, .42, .22, celana, .115, .21, 0);
+  }
+  box(g, putri ? .42 : .46, .46, .26, baju, 0, .65, 0);
   box(g, .19, .46, .22, kulit, -.335, .65, 0); box(g, .19, .46, .22, kulit, .335, .65, 0);
   box(g, .21, .16, .24, baju, -.335, .81, 0); box(g, .21, .16, .24, baju, .335, .81, 0);
   box(g, .4, .38, .36, kulit, 0, 1.07, 0);
   const rambut = ambil('rambut').warna || '#171717', topi = ambil('topi');
   box(g, .43, .1, .39, rambut, 0, 1.28, 0); box(g, .43, .28, .08, rambut, 0, 1.14, -.2);
+  if (putri) {
+    box(g, .47, .6, .11, rambut, 0, .99, -.235);
+    [-1, 1].forEach(x => {
+      box(g, .075, .5, .33, rambut, x * .24, 1.02, -.04);
+      box(g, .045, .022, .02, '#111111', x * .125, 1.16, .192).rotation.z = x * .6;
+      box(g, .075, .04, .015, '#fb7185', x * .14, 1.02, .188);
+    });
+    if (!topi.model) {
+      const pita = M('#f472b6');
+      box(g, .13, .12, .08, pita, .1, 1.37, .06).rotation.z = .45; box(g, .13, .12, .08, pita, .26, 1.37, .06).rotation.z = -.45; box(g, .06, .07, .1, '#db2777', .18, 1.36, .06);
+    }
+  }
   const wajah = ambil('wajah'), mulut = wajah.warna || '#7f1d1d';
   const tinggiMata = wajah.model === 'kalem' ? .03 : .08;
   box(g, .055, tinggiMata, .02, '#111111', -.09, 1.11, .19); box(g, .055, tinggiMata, .02, '#111111', .09, 1.11, .19);
@@ -74,6 +93,178 @@ export function buatAvatar(tampilan, barang) {
   return g;
 }
 
+// ---------- Ular ----------
+const CORAK = [['#22c55e', '#14532d', '#fef08a'], ['#f59e0b', '#7c2d12', '#fef3c7'], ['#ef4444', '#450a0a', '#fecaca'], ['#0ea5e9', '#0c4a6e', '#e0f2fe'],
+  ['#84cc16', '#365314', '#ecfccb'], ['#d946ef', '#581c87', '#fae8ff'], ['#f97316', '#431407', '#ffedd5'], ['#14b8a6', '#134e4a', '#ccfbf1']];
+
+function teksturSisik(warna, gelap, perut) {
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
+  const x = cv.getContext('2d');
+  x.fillStyle = warna; x.fillRect(0, 0, 256, 256);
+  // perut di tengah (v = 0,5), punggung di tepi atas/bawah
+  x.fillStyle = perut; x.fillRect(0, 98, 256, 60);
+  x.strokeStyle = 'rgba(0,0,0,.14)'; x.lineWidth = 3;
+  for (let i = 0; i < 256; i += 32) { x.beginPath(); x.moveTo(i, 98); x.lineTo(i, 158); x.stroke(); }
+  x.lineWidth = 2; x.strokeStyle = 'rgba(0,0,0,.22)';
+  for (let r = 0; r < 16; r++) {
+    const yy = r * 16;
+    if (yy > 90 && yy < 156) continue;
+    for (let c = 0; c < 16; c++) { x.beginPath(); x.arc(c * 16 + (r % 2 ? 8 : 0), yy, 9, -.2, Math.PI + .2); x.stroke(); }
+  }
+  x.fillStyle = gelap;
+  [0, 256].forEach(y => [64, 192].forEach(cx => {
+    x.beginPath(); x.moveTo(cx - 52, y); x.lineTo(cx, y - 58); x.lineTo(cx + 52, y); x.lineTo(cx, y + 58); x.fill();
+  }));
+  [60, 196].forEach(y => [128, 0, 256].forEach(cx => { x.beginPath(); x.ellipse(cx, y, 26, 15, 0, 0, Math.PI * 2); x.fill(); }));
+  const t = new T.CanvasTexture(cv);
+  t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4;
+  return t;
+}
+
+function badanUlar(kv, ringan) {
+  const seg = ringan ? 56 : 130, sisi = ringan ? 9 : 16, pos = [], uv = [], idx = [];
+  const atas = new T.Vector3(0, 1, 0), L = kv.getLength();
+  for (let j = 0; j <= seg; j++) {
+    const t = j / seg, c = kv.getPointAt(t), arah = kv.getTangentAt(t);
+    const kanan = new T.Vector3().crossVectors(arah, atas);
+    if (kanan.lengthSq() < 1e-4) kanan.set(1, 0, 0);
+    kanan.normalize();
+    const up = new T.Vector3().crossVectors(kanan, arah).normalize();
+    let r = t < .12 ? .125 + t / .12 * .055 : .18 * (1 - Math.pow((t - .12) / .88, 1.5));
+    r = Math.max(r, .012);
+    for (let i = 0; i <= sisi; i++) {
+      const a = i / sisi * Math.PI * 2;
+      const v = c.clone().addScaledVector(up, Math.cos(a) * r * .82).addScaledVector(kanan, Math.sin(a) * r);
+      pos.push(v.x, v.y, v.z); uv.push(t * L * .85, i / sisi);
+    }
+  }
+  for (let j = 0; j < seg; j++) for (let i = 0; i < sisi; i++) {
+    const a = j * (sisi + 1) + i, b = a + sisi + 1;
+    idx.push(a, a + 1, b, b, a + 1, b + 1);
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+
+function kepalaUlar(warna, gelap, perut) {
+  const g = new T.Group();
+  const kulit = M(warna, { roughness: .35 }), bola = (r, m, x, y, z, sx = 1, sy = 1, sz = 1) => {
+    const o = new T.Mesh(new T.SphereGeometry(r, 20, 14), m.isMaterial ? m : M(m, { roughness: .3 }));
+    o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.castShadow = true; g.add(o); return o;
+  };
+  bola(.25, kulit, 0, .03, .08, 1.02, .62, 1.3);        // tengkorak
+  bola(.19, kulit, 0, .005, .31, .98, .55, 1.05);       // moncong
+  bola(.22, perut, 0, -.075, .15, .93, .36, 1.3);       // rahang bawah
+  bola(.11, gelap, 0, .17, .03, .65, .22, 1.3);         // corak dahi
+  [-1, 1].forEach(s => {
+    bola(.085, '#fde047', s * .155, .145, .2);
+    bola(.062, '#0a0a0a', s * .19, .158, .235, .42, 1.05, .75);
+    bola(.02, '#ffffff', s * .215, .195, .27);
+    bola(.098, kulit, s * .15, .205, .165, 1, .38, 1);  // kelopak / alis
+    bola(.025, '#0a0a0a', s * .075, .065, .485);        // lubang hidung
+    const taring = new T.Mesh(new T.ConeGeometry(.026, .12, 8), M('#ffffff'));
+    taring.rotation.x = Math.PI; taring.position.set(s * .1, -.105, .39); g.add(taring);
+  });
+  const lidah = new T.Group(), merah = M('#e11d48');
+  box(lidah, .04, .018, .3, merah, 0, 0, .15);
+  [-1, 1].forEach(s => { box(lidah, .032, .018, .15, merah, s * .045, 0, .35).rotation.y = s * .6; });
+  lidah.position.set(0, -.035, .42); g.add(lidah);
+  g.userData.lidah = lidah;
+  return g;
+}
+
+// ---------- Kotak hadiah ----------
+function kotakHadiah() {
+  const g = new T.Group(), pita = M('#facc15', { roughness: .3, metalness: .3 });
+  box(g, .34, .28, .34, '#ec4899', 0, 0, 0);
+  box(g, .39, .09, .39, '#db2777', 0, .17, 0);
+  box(g, .075, .33, .405, pita, 0, .025, 0); box(g, .405, .33, .075, pita, 0, .025, 0);
+  [-1, 1].forEach(s => {
+    const t = new T.Mesh(new T.TorusGeometry(.085, .032, 8, 20), pita);
+    t.position.set(s * .085, .28, 0); t.rotation.z = s * -.55; g.add(t);
+  });
+  return g;
+}
+
+// ---------- Dadu ----------
+function muka(n) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+  const x = cv.getContext('2d');
+  x.fillStyle = '#fffdf5'; x.fillRect(0, 0, 256, 256);
+  const a = 68, b = 128, c = 188;
+  const titik = { 1: [[b, b]], 2: [[c, a], [a, c]], 3: [[c, a], [b, b], [a, c]], 4: [[a, a], [c, a], [a, c], [c, c]],
+    5: [[a, a], [c, a], [b, b], [a, c], [c, c]], 6: [[a, a], [c, a], [a, b], [c, b], [a, c], [c, c]] }[n];
+  titik.forEach(([px, py]) => {
+    x.beginPath(); x.arc(px, py, n === 1 ? 38 : 25, 0, Math.PI * 2);
+    x.fillStyle = n === 1 ? '#e11d48' : '#1e1b4b'; x.fill();
+  });
+  const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
+  return t;
+}
+function buatDadu() {
+  const geo = new T.BoxGeometry(1, 1, 1, 10, 10, 10), p = geo.attributes.position, nor = geo.attributes.normal;
+  const R = .16, dalam = .5 - R, v = new T.Vector3(), k = new T.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i);
+    k.copy(v).clampScalar(-dalam, dalam);
+    v.sub(k).normalize();
+    nor.setXYZ(i, v.x, v.y, v.z);
+    v.multiplyScalar(R).add(k);
+    p.setXYZ(i, v.x, v.y, v.z);
+  }
+  // urutan sisi BoxGeometry: +x, -x, +y, -y, +z, -z
+  return new T.Mesh(geo, [2, 5, 3, 4, 1, 6].map(n => new T.MeshStandardMaterial({ map: muka(n), roughness: .28 })));
+}
+const HADAP = { 1: [0, 0], 6: [0, Math.PI], 2: [0, -Math.PI / 2], 5: [0, Math.PI / 2], 3: [Math.PI / 2, 0], 4: [-Math.PI / 2, 0] };
+
+class Dadu3D {
+  constructor() {
+    this.sc = new T.Scene();
+    this.cam = new T.PerspectiveCamera(34, 2, .1, 30);
+    this.cam.position.set(0, 0, 7);
+    this.sc.add(new T.HemisphereLight(0xffffff, 0xa78bfa, 2.2));
+    const d = new T.DirectionalLight(0xffffff, 2.2); d.position.set(-3, 5, 6); this.sc.add(d);
+    this.m = buatDadu();
+    this.bayang = new T.Mesh(new T.CircleGeometry(.85, 40), new T.MeshBasicMaterial({ color: 0x1e1b4b, transparent: true, opacity: .3, depthWrite: false }));
+    this.bayang.rotation.x = -1.35; this.bayang.position.set(0, -1.02, 0);
+    this.sc.add(this.m, this.bayang);
+    this.fase = null;
+  }
+  lempar() { this.fase = 'putar'; this.t0 = performance.now(); this.m.scale.setScalar(1); }
+  mendarat(n) {
+    const [rx, ry] = HADAP[n];
+    this.akhir = new T.Quaternion().setFromEuler(new T.Euler(.42, -.5, 0))
+      .multiply(new T.Quaternion().setFromEuler(new T.Euler(rx, ry, 0)));
+    this.fase = 'jatuh'; this.t0 = performance.now();
+    return new Promise(ok => { this.ok = ok; setTimeout(() => this.selesai(), 2500); });
+  }
+  selesai() { this.fase = null; const ok = this.ok; this.ok = null; ok?.(); }
+  gambar(r, rasio, kini) {
+    if (!this.fase) return;
+    const t = (kini - this.t0) / 1000, m = this.m;
+    let y, s = 1;
+    if (this.fase === 'putar') {
+      y = .45 + Math.abs(Math.sin(t * 4.2)) * .75;
+      m.rotation.set(t * 7.3, t * 9.1, t * 5.2);
+      s = Math.min(1, t * 6);
+    } else {
+      const u = Math.min(1, t / 1.15), e = 1 - Math.pow(1 - u, 3);
+      y = Math.abs(Math.cos(u * Math.PI * 2.5)) * 1.55 * Math.pow(1 - u, 1.6);
+      const putar = new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 1.3, .6).normalize(), (1 - e) * Math.PI * 5);
+      m.quaternion.copy(putar.multiply(this.akhir));
+      if (t > 2.0) s = Math.max(.01, 1 - (t - 2.0) / .22);
+      if (t > 2.22) return this.selesai();
+    }
+    m.position.y = y; m.scale.setScalar(s);
+    this.bayang.scale.setScalar(s * (1 - y * .25)); this.bayang.material.opacity = .32 - y * .1;
+    this.cam.aspect = rasio; this.cam.updateProjectionMatrix();
+    r.autoClear = false; r.clearDepth(); r.render(this.sc, this.cam); r.autoClear = true;
+  }
+}
+
 function renderer(canvas, ringan) {
   const r = new T.WebGLRenderer({ canvas, antialias: !ringan, alpha: true, powerPreference: 'high-performance' });
   r.setPixelRatio(Math.min(devicePixelRatio || 1, ringan ? 1 : 2));
@@ -105,7 +296,11 @@ export class Papan3D {
     ['pointerup', 'pointercancel'].forEach(t => canvas.addEventListener(t, () => { x0 = null; }));
   }
 
-  bangun(tangga, ular, tema) {
+  daduLempar() { (this.dadu ||= new Dadu3D()).lempar(); }
+  daduMendarat(n) { return this.dadu.mendarat(n); }
+  daduBatal() { this.dadu?.selesai(); }
+
+  bangun(tangga, ular, tema, hadiah) {
     if (this.tetap) buang(this.tetap);
     if (this.dekor) buang(this.dekor);
     const g = this.tetap = new T.Group();
@@ -123,19 +318,33 @@ export class Papan3D {
       box(g, .95, p.y, .95, [s, s, M(0xffffff, { map: tx }), s, s, s], p.x, p.y / 2, p.z);
     }
     box(g, 11, .35, 11, { pelangi: 0xf5d0fe, hutan: 0xbbf7d0, angkasa: 0x1e1b4b }[tema], 0, -.17, 0);
-    const warnaUlar = [0xec4899, 0xf59e0b, 0xef4444, 0x38bdf8, 0xa3e635, 0xf472b6, 0xfb923c, 0xc084fc];
+    this.kepala = []; this.kado = [];
     Object.entries(ular).forEach(([a, b], i) => {
       const A = posKotak(+a), B = posKotak(+b), pts = [], arah = i % 2 ? -1 : 1;
-      for (let k = 0; k <= 12; k++) {
-        const t = k / 12, v = A.clone().lerp(B, t);
-        v.x += Math.sin(t * Math.PI * 2) * .5 * arah; v.y += .22 + Math.sin(t * Math.PI) * .35; pts.push(v);
+      const samping = new T.Vector3(B.z - A.z, 0, A.x - B.x).normalize();
+      const liuk = Math.max(2, Math.round(Math.hypot(B.x - A.x, B.z - A.z) / 1.7));
+      for (let k = 0; k <= 28; k++) {
+        const t = k / 28, v = A.clone().lerp(B, t);
+        v.addScaledVector(samping, Math.sin(t * Math.PI * liuk) * .34 * arah * Math.min(1, t * 5));
+        v.y += .2 + Math.sin(t * Math.PI) * .38 + Math.pow(Math.max(0, 1 - t / .16), 2) * .42;
+        pts.push(v);
       }
       const kv = new T.CatmullRomCurve3(pts);
       this.kurva[a] = kv;
-      const mat = M(warnaUlar[i % warnaUlar.length], { roughness: .25 });
-      const m = new T.Mesh(new T.TubeGeometry(kv, this.ringan ? 36 : 80, .15, this.ringan ? 8 : 14), mat);
+      const [warna, gelap, perut] = CORAK[i % CORAK.length];
+      const m = new T.Mesh(badanUlar(kv, this.ringan), new T.MeshStandardMaterial({ map: teksturSisik(warna, gelap, perut), roughness: .38, side: T.DoubleSide }));
       m.castShadow = m.receiveShadow = true; g.add(m);
-      [pts[0], pts[12]].forEach(q => { const e = new T.Mesh(new T.SphereGeometry(.15, 12, 12), mat); e.position.copy(q); g.add(e); });
+      const k = kepalaUlar(warna, gelap, perut);
+      k.position.copy(pts[0]); k.position.y += .06;
+      const hadap = pts[0].clone().sub(pts[4]).setY(0).normalize().multiplyScalar(.75).add(new T.Vector3(0, 0, .85));
+      k.userData.arah = Math.atan2(hadap.x, hadap.z); k.userData.fase = i * 1.7;
+      k.rotation.order = 'YXZ'; k.rotation.set(-.12, k.userData.arah, 0);
+      g.add(k); this.kepala.push(k);
+    });
+    if (hadiah?.aktif) hadiah.kotak.forEach((n, i) => {
+      const k = kotakHadiah(), p = posKotak(n);
+      k.position.set(p.x, p.y + .5, p.z); k.userData = { n, y: p.y + .5, fase: i * .9 };
+      g.add(k); this.kado.push(k);
     });
     Object.entries(tangga).forEach(([a, b]) => {
       const A = posKotak(+a), B = posKotak(+b); A.y += .1; B.y += .35;
@@ -261,7 +470,7 @@ export class Papan3D {
       if (id === this.idSaya) this.onGerak?.(akhir > darat ? 'tangga' : 'ular');
       if (this.kurva[darat] && this.ular[darat] === akhir) {
         const kv = this.kurva[darat];
-        await this.tween(1500, t => { q.badan.position.copy(kv.getPoint(t * t * (3 - 2 * t))); q.badan.position.y += .12; });
+        await this.tween(1500, t => { q.badan.position.copy(kv.getPointAt(t * t * (3 - 2 * t))); q.badan.position.y += .17; });
       } else {
         const a = posKotak(darat), b = posKotak(akhir);
         await this.tween(1500, t => { q.badan.position.lerpVectors(a, b, t); q.badan.position.y += .25 + Math.abs(Math.sin(t * 18)) * .1; });
@@ -324,7 +533,21 @@ export class Papan3D {
       q.tag.style.display = tampil && v.z < 1 ? '' : 'none';
       q.tag.style.transform = `translate(-50%,-100%) translate(${(v.x + 1) / 2 * w}px,${(1 - v.y) / 2 * h}px)`;
     });
+    const dt2 = kini * .001;
+    this.kepala?.forEach(k => {
+      const f = dt2 + k.userData.fase;
+      k.rotation.y = k.userData.arah + Math.sin(f * 1.3) * .22;
+      const l = Math.pow(Math.max(0, Math.sin(f * 2.2)), 3);
+      k.userData.lidah.scale.z = .15 + l;
+      k.userData.lidah.visible = l > .02;
+    });
+    this.kado?.forEach(k => {
+      k.rotation.y = dt2 * 1.2 + k.userData.fase;
+      k.position.y = k.userData.y + Math.sin(dt2 * 2.4 + k.userData.fase) * .08;
+      k.visible = !urut.some(([, q]) => q.posisi === k.userData.n);
+    });
     this.r.render(this.sc, this.cam);
+    this.dadu?.gambar(this.r, w / h, kini);
   };
 
   mulai() { if (!this.hidup) { this.hidup = true; this.w = 0; this.frame(); } }

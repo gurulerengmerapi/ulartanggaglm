@@ -57,11 +57,18 @@
       <div class="alat">
         <input id="cari-soal" type="search" placeholder="Cari soal">
         <select id="saring-mapel"></select>
+        <select id="saring-pakai"><option value="">Semua soal</option><option value="ya">Dipakai</option><option value="tidak">Tidak dipakai</option></select>
         <button id="tambah-soal" class="btn utama">Tambah soal</button>
         <button id="sinkron" class="btn">Sinkronkan dari Sheets</button>
       </div>
+      <div class="alat">
+        <b id="ringkas-pakai"></b>
+        <button id="pakai-semua" class="btn">Pakai semua yang tampil</button>
+        <button id="pakai-tidak" class="btn">Jangan pakai yang tampil</button>
+      </div>
+      <p class="ket catatan">Centang kolom <b>Dipakai</b> untuk soal yang boleh muncul di game. Perubahan langsung tersimpan.</p>
       <div class="gulung"><table>
-        <thead><tr><th>Mapel</th><th>Materi</th><th>Soal</th><th>Kunci</th><th>Aktif</th><th>Aksi</th></tr></thead>
+        <thead><tr><th>Dipakai</th><th>Mapel</th><th>Materi</th><th>Soal</th><th>Kunci</th><th>Aksi</th></tr></thead>
         <tbody id="baris-soal"></tbody>
       </table></div>
     </section>
@@ -133,6 +140,11 @@ pembahasan: Segitiga memiliki tiga sisi.</pre>
         <label>Bonus akurasi<input id="atur-bonus" type="number" min="0" required></label>
         <label>Batas akurasi untuk bonus (%)<input id="atur-batas" type="number" min="0" max="100" required></label>
         <label>Finish pertama hari itu<input id="atur-pertama" type="number" min="0" required></label>
+        <h2>Kartu hadiah</h2>
+        <label class="cek"><input id="atur-hadiah" type="checkbox"> Tampilkan kartu hadiah di papan</label>
+        <label>Kartu bonus poin (poin)<input id="atur-hadiah-poin" type="number" min="0" required></label>
+        <label>Kartu bonus maju (langkah)<input id="atur-hadiah-maju" type="number" min="1" max="10" required></label>
+        <label>Kartu mundurkan teman (kotak)<input id="atur-hadiah-mundur" type="number" min="1" max="20" required></label>
         <button class="btn utama">Simpan pengaturan</button>
       </form>
       <form id="form-sandi" class="form">

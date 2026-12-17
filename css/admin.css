@@ -58,3 +58,10 @@ summary { cursor: pointer; font-size: 14px; font-weight: 500; }
 .lihat:empty { display: none; }
 .lihat div { white-space: pre-line; }
 .login a { color: #6d28d9; }
+
+/* Pilih soal yang dipakai */
+.catatan { margin: -4px 0 12px; }
+tr.tak-dipakai td:not(:first-child):not(:last-child) { opacity: .45; }
+td input[type=checkbox] { display: block; margin: auto; width: 26px; min-height: 26px; cursor: pointer; }
+.kartu-pratinjau label.cek { font-weight: 600; color: #4c1d95; }
+.kartu-pratinjau.lewati { opacity: .55; }

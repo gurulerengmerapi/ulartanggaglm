@@ -116,17 +116,44 @@ async function muatSoal() {
   $('daftar-mapel').replaceChildren(...mapel.map(m => { const o = el('option'); o.value = m; return o; }));
   gambarSoal();
 }
-function gambarSoal() {
-  const q = $('cari-soal').value.toLowerCase(), m = $('saring-mapel').value;
-  baris($('baris-soal'), soal.filter(s => (!m || s.mapel === m) && (s.soal + s.materi).toLowerCase().includes(q)), s => [
-    s.mapel, s.materi, tanpaGambar(s.soal).length > 110 ? tanpaGambar(s.soal).slice(0, 110) + '…' : tanpaGambar(s.soal), s.kunci, s.aktif ? 'Ya' : 'Tidak',
-    [tombol('Edit', () => editSoal(s)),
-    tombol('Hapus', async () => {
-      if (!confirm('Hapus soal ini?' + (s.id.startsWith('web-') ? '' : '\nSoal ini akan muncul lagi bila masih ada di Sheets saat sinkron.'))) return;
-      await aksi('soal_hapus', { id: s.id }); await muatSoal();
-    }, 'bahaya')]
-  ], 6);
+function soalTampil() {
+  const q = $('cari-soal').value.toLowerCase(), m = $('saring-mapel').value, p = $('saring-pakai').value;
+  return soal.filter(s => (!m || s.mapel === m) && (!p || s.aktif === (p === 'ya')) && (s.soal + s.materi).toLowerCase().includes(q));
 }
+async function aturPakai(list, nilai) {
+  await aksi('soal_aktif', { ids: list.map(s => s.id), nilai });
+  list.forEach(s => { s.aktif = nilai; });
+}
+function gambarSoal() {
+  const list = soalTampil();
+  $('ringkas-pakai').textContent = `${soal.filter(s => s.aktif).length} dari ${soal.length} soal dipakai`;
+  baris($('baris-soal'), list, s => {
+    const c = el('input'); c.type = 'checkbox'; c.checked = s.aktif; c.setAttribute('aria-label', 'Dipakai');
+    c.onchange = async () => {
+      c.disabled = true;
+      try { await aturPakai([s], c.checked); pesan(c.checked ? 'Soal dipakai di game.' : 'Soal tidak dipakai.'); }
+      catch (e) { pesan(e.message); }
+      gambarSoal();
+    };
+    const t = tanpaGambar(s.soal);
+    return [c, s.mapel, s.materi, t.length > 110 ? t.slice(0, 110) + '…' : t, s.kunci,
+      [tombol('Edit', () => editSoal(s)),
+      tombol('Hapus', async () => {
+        if (!confirm('Hapus soal ini?' + (s.id.startsWith('web-') ? '' : '\nSoal ini akan muncul lagi bila masih ada di Sheets saat sinkron.'))) return;
+        await aksi('soal_hapus', { id: s.id }); await muatSoal();
+      }, 'bahaya')]];
+  }, 6);
+  [...$('baris-soal').rows].forEach((tr, i) => tr.classList.toggle('tak-dipakai', list[i] ? !list[i].aktif : false));
+}
+const pakaiMassal = nilai => coba(async () => {
+  const list = soalTampil().filter(s => s.aktif !== nilai);
+  if (!list.length) return pesan('Tidak ada yang perlu diubah.');
+  if (!confirm(nilai ? `Pakai ${list.length} soal ini di game?` : `${list.length} soal ini tidak akan muncul di game. Lanjutkan?`)) return;
+  await aturPakai(list, nilai); gambarSoal(); pesan('Tersimpan.');
+});
+$('pakai-semua').onclick = pakaiMassal(true);
+$('pakai-tidak').onclick = pakaiMassal(false);
+$('saring-pakai').onchange = gambarSoal;
 $('cari-soal').oninput = gambarSoal;
 $('saring-mapel').onchange = gambarSoal;
 function editSoal(s) {
@@ -204,6 +231,12 @@ function gambarImpor() {
     ['a', 'b', 'c'].forEach(o => k.append(teksPratinjau(el('div', s.kunci === o.toUpperCase() ? 'kunci' : '', o.toUpperCase() + '. '), s[o])));
     if (s.periksa) k.append(el('small', '', 'Catatan: ' + s.periksa));
     if (salah.length) k.append(el('small', 'galat', 'Tidak bisa diimport: ' + salah.join('; ')));
+    else {
+      const l = el('label', 'cek'), c = el('input');
+      c.type = 'checkbox'; c.checked = s.pakai !== false;
+      c.onchange = () => { s.pakai = c.checked; k.classList.toggle('lewati', !c.checked); };
+      l.append(c, document.createTextNode('Pakai soal ini di game')); k.prepend(l);
+    }
     return k;
   }));
   const gagal = impor.soal.length - baik;
@@ -243,7 +276,7 @@ $('impor-simpan').onclick = async () => {
       peta.set(nama[i], id);
     }
     b.textContent = 'Menyimpan soal…';
-    const rows = list.map(s => ({ mapel: s.mapel || mapel, materi: s.materi, kunci: s.kunci, pembahasan: s.pembahasan,
+    const rows = list.map(s => ({ aktif: s.pakai !== false, mapel: s.mapel || mapel, materi: s.materi, kunci: s.kunci, pembahasan: s.pembahasan,
       ...Object.fromEntries(['soal', 'a', 'b', 'c'].map(k => [k, Impor.gantiPenanda(s[k], peta)])) }));
     const h = await aksi('soal_impor', { rows });
     bersihkanImpor();
@@ -332,6 +365,8 @@ async function muatAtur() {
   }));
   $('atur-finish').value = a.poin.finish; $('atur-bonus').value = a.poin.bonus;
   $('atur-batas').value = a.poin.batas_akurasi; $('atur-pertama').value = a.poin.pertama;
+  const h = a.hadiah || { aktif: true, poin: 50, maju: 3, mundur: 5 };
+  $('atur-hadiah').checked = h.aktif; $('atur-hadiah-poin').value = h.poin; $('atur-hadiah-maju').value = h.maju; $('atur-hadiah-mundur').value = h.mundur;
 }
 $('form-atur').onsubmit = coba(async e => {
   e.preventDefault();
@@ -339,7 +374,8 @@ $('form-atur').onsubmit = coba(async e => {
   await aksi('pengaturan_simpan', {
     tema: $('atur-tema').value, detik: n('atur-detik'),
     mapel_aktif: [...$('atur-mapel').querySelectorAll('input:checked')].map(c => c.value),
-    poin: { finish: n('atur-finish'), bonus: n('atur-bonus'), batas_akurasi: n('atur-batas'), pertama: n('atur-pertama') }
+    poin: { finish: n('atur-finish'), bonus: n('atur-bonus'), batas_akurasi: n('atur-batas'), pertama: n('atur-pertama') },
+    hadiah: { aktif: $('atur-hadiah').checked, poin: n('atur-hadiah-poin'), maju: n('atur-hadiah-maju'), mundur: n('atur-hadiah-mundur') }
   });
   pesan('Pengaturan tersimpan.');
 });

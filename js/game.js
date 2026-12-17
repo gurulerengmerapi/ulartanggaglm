@@ -17,7 +17,7 @@ const bacaLokal = k => { try { return localStorage.getItem(k); } catch { return 
 let info, saya, papan3d, avatar3d, stopRealtime = null;
 let online = [], barisTeman = new Map();
 let soal = null, pilihan = null, jamSoal = null, mengirim = false, bergerak = false;
-let hasilFinish = null;
+let hasilFinish = null, tertunda = null, kartuTerbuka = null;
 let ringan = bacaLokal('grafis') === 'ringan';
 const ambilGambar = ids => API.rpc('gambar_ambil', { p_ids: ids });
 
@@ -42,7 +42,7 @@ function modal(judul, isi) {
 }
 $('modal-tutup').onclick = () => { $('modal').hidden = true; };
 
-// ---------- Login & profil ----------
+// ---------- Login & username ----------
 async function mulai() {
   try {
     const user = await API.user();
@@ -52,7 +52,11 @@ async function mulai() {
       return layar('login');
     }
     info = await API.rpc('info_game');
-    await layarProfil();
+    // satu akun Google = satu username: yang sudah punya langsung masuk ke papan
+    const daftar = await API.rpc('profil_daftar');
+    if (!daftar.length) return layar('profil');
+    saya = { id: daftar[0].id };
+    await masukPapan();
   } catch (e) {
     layar('login'); pesan(e.message);
   }
@@ -60,37 +64,48 @@ async function mulai() {
 $('btn-login').onclick = async () => {
   try { await API.login(); if (API.demo) mulai(); } catch (e) { pesan(e.message); }
 };
-$('btn-logout').onclick = async () => { keluarPapan(); await API.logout(); layar('login'); };
+document.querySelectorAll('[data-logout]').forEach(b => {
+  b.onclick = async () => {
+    if (bergerak) return;
+    keluarPapan(); saya = null; await API.logout(); layar('login');
+  };
+});
 
-async function layarProfil() {
-  keluarPapan();
-  const daftar = await API.rpc('profil_daftar');
-  $('daftar-profil').replaceChildren(...daftar.map(p => {
-    const b = el('button', 'btn muda', p.nama);
-    b.onclick = () => pilihProfil(p.id);
-    return b;
-  }));
-  layar('profil');
-}
 $('form-profil').onsubmit = async e => {
   e.preventDefault();
+  const tombol = e.target.querySelector('button'), gender = e.target.elements.gender.value;
+  tombol.disabled = true;
   try {
     const id = await API.rpc('profil_buat', { p_nama: $('input-nama').value });
-    $('input-nama').value = '';
-    await pilihProfil(id);
-  } catch (err) { pesan(err.message); }
-};
-async function pilihProfil(id) {
-  try {
+    if (gender !== 'gender-1') await API.rpc('beli', { p_profil: id, p_barang: gender });
     saya = await API.rpc('masuk_papan', { p_profil: id });
+    $('input-nama').value = '';
     bukaLobi();
-  } catch (e) { pesan(e.message); }
-}
-$('btn-ganti-profil').onclick = () => layarProfil().catch(e => pesan(e.message));
+  } catch (err) { pesan(err.message); }
+  tombol.disabled = false;
+};
+
+$('btn-ganti-nama').onclick = () => {
+  const f = el('form'), i = el('input'), b = el('button', 'btn kuning', 'Simpan');
+  f.id = 'form-ganti-nama'; f.style.cssText = 'display:flex;gap:8px';
+  i.maxLength = 20; i.value = saya.nama; i.style.flex = '1'; i.autocomplete = 'off';
+  f.append(i, b);
+  f.onsubmit = async e => {
+    e.preventDefault(); b.disabled = true;
+    try {
+      saya.nama = await API.rpc('profil_ganti_nama', { p_profil: saya.id, p_nama: i.value });
+      $('modal').hidden = true; gambarToko(); pesan('Username diganti.');
+    } catch (err) { pesan(err.message); }
+    b.disabled = false;
+  };
+  modal('Ganti username', [f]);
+  i.focus();
+};
 
 // ---------- Lobi & toko ----------
-const KATEGORI = [['topi', 'Topi'], ['baju', 'Baju'], ['celana', 'Celana'], ['sayap', 'Sayap'], ['jejak', 'Jejak'], ['hewan', 'Peliharaan'], ['kulit', 'Kulit'], ['rambut', 'Rambut'], ['wajah', 'Wajah']];
-let tabAktif = 'topi', dicoba = null;
+const EMOJI = { 'gender-1': '👦', 'gender-2': '👧' };
+const KATEGORI = [['gender', 'Karakter'], ['topi', 'Topi'], ['baju', 'Baju'], ['celana', 'Celana'], ['sayap', 'Sayap'], ['jejak', 'Jejak'], ['hewan', 'Peliharaan'], ['kulit', 'Kulit'], ['rambut', 'Rambut'], ['wajah', 'Wajah']];
+let tabAktif = 'gender', dicoba = null;
 const punya = b => b.harga === 0 || saya.milik.includes(b.id);
 
 function bukaLobi() {
@@ -113,9 +128,9 @@ function gambarToko() {
     return b;
   }));
   $('daftar-barang').replaceChildren(...info.barang.filter(x => x.kategori === tabAktif && (x.aktif || saya.milik.includes(x.id))).map(x => {
-    const dipakai = saya.tampilan[x.kategori] === x.id;
+    const dipakai = (saya.tampilan[x.kategori] || (x.kategori === 'gender' ? 'gender-1' : '')) === x.id;
     const b = el('button', dipakai ? 'dipakai' : dicoba?.id === x.id ? 'dipilih' : '');
-    const w = el('i'); w.style.background = x.warna;
+    const w = EMOJI[x.id] ? el('i', 'emoji', EMOJI[x.id]) : el('i'); w.style.background = EMOJI[x.id] ? x.warna + '33' : x.warna;
     b.append(w, el('span', '', x.nama), el('small', '', dipakai ? 'Dipakai' : punya(x) ? (x.harga ? 'Punya' : 'Gratis') : x.harga.toLocaleString('id-ID') + ' poin'));
     b.onclick = () => {
       if (punya(x)) return beli(x);
@@ -148,7 +163,11 @@ async function masukPapan() {
   try {
     info = await API.rpc('info_game');
     saya = await API.rpc('masuk_papan', { p_profil: saya.id });
-  } catch (e) { return pesan(e.message); }
+  } catch (e) {
+    if (document.body.dataset.layar !== 'lobi') layar('login');
+    return pesan(e.message);
+  }
+  tertunda = null;
   document.body.dataset.tema = info.tema;
   layar('main');
   if (!papan3d) {
@@ -156,19 +175,25 @@ async function masukPapan() {
     catch { return pesan('HP ini belum mendukung tampilan 3D. Coba perbarui browser.'); }
     papan3d.onGerak = bunyi;
   }
-  papan3d.bangun(info.tangga, info.ular, info.tema);
+  papan3d.bangun(info.tangga, info.ular, info.tema, info.hadiah);
   papan3d.kosongkan();
   papan3d.taruh(saya.id, saya, info.barang, true);
   papan3d.mulai();
   stopRealtime?.();
   stopRealtime = API.realtime(saya.id, barisBerubah, onlineBerubah);
   gambarHud();
-  if (saya.soal) bukaSoal(saya.soal);
+  if (saya.soal) {
+    if (saya.soal.bebas) { soal = saya.soal; kirim('BEBAS'); } else bukaSoal(saya.soal);
+  } else if (saya.kartu) {
+    bergerak = true; $('btn-kocok').disabled = true;
+    tampilHadiah({ jenis: saya.kartu }).then(selesaiGerak);
+  }
 }
 function keluarPapan() {
   stopRealtime?.(); stopRealtime = null;
   online = []; barisTeman.clear();
   clearInterval(jamSoal); soal = null;
+  tutupKartu();
   papan3d?.kosongkan();
 }
 $('btn-main').onclick = () => { if (!document.fullscreenElement) layarPenuh(true); masukPapan(); };
@@ -177,20 +202,36 @@ function barisBerubah(row) {
   if (!saya) return;
   if (row.profil_id === saya.id) {
     if (row.sesi > saya.sesi) {
-      layarProfil().catch(() => {});
+      keluarPapan(); bergerak = false; $('btn-kocok').disabled = false; bukaLobi();
       pesan('Kamu dikeluarkan dari permainan oleh guru.');
-    } else if (!bergerak && !mengirim && row.posisi !== saya.posisi) {
-      // posisi diubah dari server (mis. guru mereset papan)
-      saya.posisi = row.posisi;
-      papan3d.taruh(saya.id, saya, info.barang, true);
-      gambarHud();
+      return;
     }
+    const p = row.peristiwa;
+    if (p && p.id !== saya.peristiwa?.id) {
+      saya.peristiwa = p;
+      pesan(p.jenis === 'tukar' ? `🔄 ${p.dari} bertukar posisi denganmu. Kamu pindah ke kotak ${p.ke}` : `💣 ${p.dari} memakai kartu. Kamu mundur ke kotak ${p.ke}`);
+    }
+    if (bergerak || mengirim) tertunda = row;
+    else ikutiServer(row);
     return;
   }
   if (!online.includes(row.profil_id)) return;
   barisTeman.set(row.profil_id, row);
   papan3d.taruh(row.profil_id, row, info.barang, false);
   gambarHud();
+}
+// posisi diubah dari server (kartu teman, atau guru mereset papan)
+function ikutiServer(row) {
+  if (row.posisi === saya.posisi) return;
+  saya.posisi = row.posisi;
+  papan3d.taruh(saya.id, saya, info.barang, true);
+  gambarHud();
+}
+function selesaiGerak() {
+  bergerak = false;
+  $('btn-kocok').disabled = false;
+  if (tertunda) { const row = tertunda; tertunda = null; ikutiServer(row); }
+  if (saya) gambarHud();
 }
 async function onlineBerubah(ids) {
   if (!saya) return;
@@ -204,9 +245,11 @@ async function onlineBerubah(ids) {
         barisTeman.set(row.profil_id, row);
         papan3d.taruh(row.profil_id, row, info.barang, false);
       }
+      kartuTerbuka?.();
     } catch (e) { pesan(e.message); }
   }
   gambarHud();
+  kartuTerbuka?.();
 }
 function gambarHud() {
   $('hud-nama').textContent = saya.nama;
@@ -222,7 +265,7 @@ function gambarHud() {
 }
 
 $('btn-kamera').onclick = () => { papan3d.ikut = !papan3d.ikut; papan3d.putar = 0; };
-$('btn-toko').onclick = () => { if (bergerak) return; keluarPapan(); bukaLobi(); };
+$('btn-toko').onclick = () => { if (bergerak || mengirim) return; keluarPapan(); bukaLobi(); };
 $('btn-peringkat').onclick = async () => {
   try {
     const l = await API.rpc('peringkat');
@@ -256,19 +299,18 @@ $('btn-kocok').onclick = async () => {
   if (bergerak || soal) return;
   const tombol = $('btn-kocok'), dadu = $('dadu');
   tombol.disabled = true; bergerak = true;
-  dadu.classList.add('goyang'); bunyi('dadu');
-  const acak = setInterval(() => { dadu.dataset.n = 1 + Math.floor(Math.random() * 6); }, 110);
+  bunyi('dadu'); papan3d.daduLempar();
+  let q;
   try {
-    const [q] = await Promise.all([API.rpc('kocok', { p_profil: saya.id }), tunggu(800)]);
-    clearInterval(acak); dadu.classList.remove('goyang'); dadu.dataset.n = q.dadu;
-    await Promise.all([tunggu(650), siapkanGambar(q)]);
-    bukaSoal(q);
+    [q] = await Promise.all([API.rpc('kocok', { p_profil: saya.id }), tunggu(800)]);
   } catch (e) {
-    pesan(e.message);
-  } finally {
-    clearInterval(acak); dadu.classList.remove('goyang');
-    tombol.disabled = false; bergerak = false;
+    papan3d.daduBatal(); selesaiGerak();
+    return pesan(e.message);
   }
+  dadu.dataset.n = q.dadu;
+  await Promise.all([papan3d.daduMendarat(q.dadu), siapkanGambar(q)]);
+  bergerak = false; tombol.disabled = false;
+  if (q.bebas) { soal = q; kirim('BEBAS'); } else bukaSoal(q);
 };
 
 function siapkanGambar(q) {
@@ -337,29 +379,103 @@ async function kirim(jawaban) {
   }
   clearInterval(jamSoal); soal = null; mengirim = false; bergerak = true;
   $('btn-kocok').disabled = true;
-  saya.poin = h.poin;
+  saya.poin = h.hadiah ? saya.poin : h.poin;
   layar('main');
-  const k = $('kabar');
-  k.className = 'kabar ' + (h.status === 'benar' ? 'benar' : 'salah');
-  k.textContent = h.status === 'benar'
-    ? (h.jalur === 'tangga' ? `Benar! Dapat tangga, naik ke ${h.akhir}` : h.jalur === 'ular' ? `Benar, tapi kena ular. Turun ke ${h.akhir}` : `Benar! Maju ke ${h.akhir}`)
+  const k = $('kabar'), maju = h.status === 'benar' || h.status === 'bebas';
+  const awalan = h.status === 'bebas' ? 'Bebas soal!' : 'Benar!';
+  k.className = 'kabar ' + (maju ? 'benar' : 'salah');
+  k.textContent = maju
+    ? (h.jalur === 'tangga' ? `${awalan} Dapat tangga, naik ke ${h.akhir}` : h.jalur === 'ular' ? `${awalan} Tapi kena ular, turun ke ${h.akhir}` : `${awalan} Maju ke ${h.akhir}`)
     : (h.status === 'waktu' ? 'Waktu habis. Mundur 1 kotak' : 'Belum tepat. Mundur 1 kotak');
   k.hidden = false;
-  bunyi(h.status === 'benar' ? 'benar' : 'salah');
+  bunyi(maju ? 'benar' : 'salah');
   saya.posisi = h.akhir;
   await papan3d.jalan(saya.id, h.awal, h.darat, h.akhir);
   if (h.finish) {
     await tunggu(900);
-    saya.posisi = 1;
+    saya.posisi = 1; saya.poin = h.poin;
     papan3d.taruh(saya.id, saya, info.barang, true);
     tampilFinish(h.finish);
+  } else if (h.hadiah) {
+    await tunggu(500);
+    k.hidden = true;
+    gambarHud();
+    await tampilHadiah(h.hadiah);
   } else {
     await tunggu(1200);
   }
   k.hidden = true;
-  bergerak = false;
-  $('btn-kocok').disabled = false;
-  gambarHud();
+  selesaiGerak();
+}
+
+// ---------- Kartu hadiah ----------
+let lepasKartu = null;
+function tutupKartu() {
+  $('hadiah').hidden = true;
+  kartuTerbuka = null;
+  const f = lepasKartu; lepasKartu = null; f?.();
+}
+function tampilHadiah(hd) {
+  return new Promise(selesai => {
+    lepasKartu = selesai;
+    const atur = info.hadiah || {}, teman = $('hadiah-teman'), ok = $('hadiah-ok');
+    const isi = {
+      poin: ['⭐', `Bonus ${hd.nilai} poin!`, 'Poinmu bertambah. Bisa dipakai belanja di toko.', 'Asyik!'],
+      maju: ['🚀', `Bonus maju ${hd.nilai} langkah!`, `Kamu meluncur ke kotak ${hd.ke}.`, 'Meluncur!'],
+      bebas: ['🛡️', 'Bebas soal!', 'Kocokan berikutnya kamu langsung jalan, tanpa menjawab pertanyaan.', 'Asyik!'],
+      mundur: ['💣', `Mundurkan teman ${atur.mundur || 5} kotak`, 'Pilih teman yang mau kamu mundurkan.', 'Ambil 30 poin saja'],
+      tukar: ['🔄', 'Tukar posisi', 'Pilih teman di depanmu. Kalian akan bertukar tempat.', 'Ambil 30 poin saja']
+    }[hd.jenis];
+    $('hadiah-ikon').textContent = isi[0];
+    $('hadiah-judul').textContent = isi[1];
+    $('hadiah-ket').textContent = isi[2];
+    ok.textContent = isi[3]; ok.disabled = false;
+    teman.replaceChildren();
+    bunyi(hd.jenis === 'poin' ? 'beli' : 'benar');
+    $('hadiah').hidden = false;
+    if (hd.jenis === 'mundur' || hd.jenis === 'tukar') {
+      const pakai = async target => {
+        const tombol = [...teman.querySelectorAll('button'), ok];
+        tombol.forEach(b => { b.disabled = true; });
+        try {
+          const r = await API.rpc('kartu_pakai', { p_profil: saya.id, p_target: target });
+          const dari = saya.posisi;
+          saya.poin = r.poin; saya.posisi = r.posisi; tertunda = null;
+          $('hadiah').hidden = true; kartuTerbuka = null;
+          pesan(r.teks);
+          if (dari !== r.posisi) await papan3d.jalan(saya.id, dari, r.posisi, r.posisi);
+          tutupKartu();
+        } catch (e) {
+          pesan(e.message);
+          if (/sudah dipakai/.test(e.message)) return tutupKartu();
+          tombol.forEach(b => { b.disabled = false; });
+        }
+      };
+      kartuTerbuka = () => {
+        const cocok = [...barisTeman.values()].filter(r => hd.jenis === 'tukar' ? r.posisi > saya.posisi : r.posisi > 1)
+          .sort((a, b) => b.posisi - a.posisi);
+        if (!cocok.length) return teman.replaceChildren(el('small', '', hd.jenis === 'tukar' ? 'Belum ada teman online di depanmu.' : 'Belum ada teman online yang bisa dimundurkan.'));
+        teman.replaceChildren(...cocok.map(r => {
+          const b = el('button', '', `${r.nama} · kotak ${r.posisi}`);
+          b.type = 'button'; b.onclick = () => pakai(r.profil_id);
+          return b;
+        }));
+      };
+      kartuTerbuka();
+      ok.onclick = () => pakai(null);
+    } else {
+      ok.onclick = async () => {
+        $('hadiah').hidden = true;
+        if (hd.jenis === 'poin') saya.poin += hd.nilai;
+        if (hd.jenis === 'maju') {
+          const dari = saya.posisi;
+          saya.posisi = hd.ke;
+          await papan3d.jalan(saya.id, dari, hd.ke, hd.ke);
+        }
+        tutupKartu();
+      };
+    }
+  });
 }
 
 // ---------- Finish ----------

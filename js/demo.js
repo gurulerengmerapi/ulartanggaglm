@@ -1,6 +1,7 @@
 // MODE DEMO: meniru server di dalam browser supaya game bisa dicoba tanpa Supabase.
 // Tidak dipakai lagi setelah config.js diisi.
 const KATEGORI = {
+  gender: [['Laki-laki', 0, 'laki', '#3b82f6'], ['Perempuan', 0, 'perempuan', '#ec4899']],
   kulit: [['Kuning langsat', 0, '', '#fcd34d'], ['Sawo matang', 0, '', '#d97706'], ['Terang', 0, '', '#fdba74'], ['Cokelat', 0, '', '#92400e']],
   rambut: [['Hitam', 0, '', '#171717'], ['Cokelat', 0, '', '#78350f'], ['Pirang', 0, '', '#eab308']],
   wajah: [['Senyum', 0, 'senyum', '#7f1d1d'], ['Ceria', 0, 'ceria', '#7f1d1d'], ['Kalem', 0, 'kalem', '#7f1d1d']],
@@ -74,6 +75,7 @@ const RPC = {
     if (n.length < 2 || n.length > 20) throw new Error('Nama harus 2 sampai 20 huruf.');
     db.saya.nama = n; return 'saya';
   },
+  profil_ganti_nama: ({ p_nama }) => RPC.profil_buat({ p_nama }) && (db.saya.nama),
   masuk_papan: () => { tutupKedaluwarsa(); return { ...db.saya, soal: db.giliran ? soalPublik() : null }; },
   kocok: () => {
     tutupKedaluwarsa();

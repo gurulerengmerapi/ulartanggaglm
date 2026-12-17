@@ -32,13 +32,16 @@
 
 <section id="layar-profil" class="layar tengah" hidden>
   <div class="kartu kartu-kecil">
-    <h2>Siapa yang main?</h2>
-    <div id="daftar-profil" class="daftar-profil"></div>
+    <h2>Buat username-mu</h2>
     <form id="form-profil">
-      <input id="input-nama" maxlength="20" placeholder="Nama panggilan baru" autocomplete="off">
-      <button class="btn kuning">Tambah</button>
+      <input id="input-nama" maxlength="20" placeholder="Username" autocomplete="off" required>
+      <div class="pilih-gender">
+        <label><input type="radio" name="gender" value="gender-1" checked><span>👦 Laki-laki</span></label>
+        <label><input type="radio" name="gender" value="gender-2"><span>👧 Perempuan</span></label>
+      </div>
+      <button class="btn kuning">MULAI</button>
     </form>
-    <div class="baris tautan"><button id="btn-logout" class="btn polos">Keluar akun</button><a class="btn polos" href="admin.html">Masuk sebagai guru (admin)</a></div>
+    <div class="baris tautan"><button type="button" class="btn polos mini" data-logout>Keluar akun</button><a class="btn polos mini" href="admin.html">Masuk sebagai guru (admin)</a></div>
   </div>
 </section>
 
@@ -46,7 +49,7 @@
   <div class="pratinjau">
     <canvas id="kanvas-avatar"></canvas>
     <strong id="lobi-nama"></strong>
-    <button id="btn-ganti-profil" class="btn polos mini">Ganti pemain</button>
+    <div class="baris tautan"><button id="btn-ganti-nama" class="btn polos mini">Ganti username</button><button class="btn polos mini" data-logout>Keluar akun</button></div>
   </div>
   <div class="kartu toko">
     <div class="baris"><h2>Atur karaktermu</h2><span class="poin" id="lobi-poin"></span></div>
@@ -104,6 +107,19 @@
     <div class="dua"><button id="btn-finish-toko" class="btn muda">Ke toko</button><button id="btn-main-lagi" class="btn kuning">MAIN LAGI</button></div>
   </div>
 </section>
+
+<div id="hadiah" class="hadiah" hidden>
+  <div class="kartu-hadiah">
+    <div class="hadiah-ikon" id="hadiah-ikon"></div>
+    <div class="hadiah-isi">
+      <small>KARTU HADIAH</small>
+      <h2 id="hadiah-judul"></h2>
+      <p id="hadiah-ket"></p>
+      <div id="hadiah-teman" class="hadiah-teman"></div>
+      <button id="hadiah-ok" class="btn kuning"></button>
+    </div>
+  </div>
+</div>
 
 <div class="alat-luar">
   <button data-suara="musik" aria-label="Musik"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path class="coret" d="M3 3l18 18"/></svg></button>
