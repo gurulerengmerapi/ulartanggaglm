@@ -1,6 +1,8 @@
 // Alur permainan: login > profil > lobi/toko > papan > soal > finish.
 import { API } from './api.js';
 import { Papan3D, PratinjauAvatar } from './scene.js';
+import { bunyi } from './suara.js';
+import { urlGambar, muatGambar, isiKaya } from './gambar.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, kelas, teks) => {
@@ -16,9 +18,11 @@ let info, saya, papan3d, avatar3d, stopRealtime = null;
 let online = [], barisTeman = new Map();
 let soal = null, pilihan = null, jamSoal = null, mengirim = false, bergerak = false;
 let hasilFinish = null;
-let ringan = bacaLokal('grafis') === 'ringan', suara = bacaLokal('suara') !== 'mati';
+let ringan = bacaLokal('grafis') === 'ringan';
+const ambilGambar = ids => API.rpc('gambar_ambil', { p_ids: ids });
 
 function layar(nama) {
+  document.body.dataset.layar = nama;
   document.querySelectorAll('.layar').forEach(s => { s.hidden = true; });
   const tampil = nama === 'soal' ? ['main', 'soal'] : [nama];
   tampil.forEach(n => { $('layar-' + n).hidden = false; });
@@ -30,20 +34,6 @@ function pesan(teks) {
   const p = $('pesan');
   p.textContent = teks; p.hidden = false;
   clearTimeout(jamPesan); jamPesan = setTimeout(() => { p.hidden = true; }, 3500);
-}
-let audio;
-function bunyi(nada) {
-  if (!suara) return;
-  try {
-    audio ||= new (window.AudioContext || window.webkitAudioContext)();
-    audio.resume();
-    nada.forEach((f, i) => {
-      const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i * .12;
-      o.type = 'triangle'; o.frequency.value = f;
-      g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + .25);
-      o.connect(g).connect(audio.destination); o.start(t); o.stop(t + .26);
-    });
-  } catch {}
 }
 function modal(judul, isi) {
   $('modal-judul').textContent = judul;
@@ -145,7 +135,7 @@ function gambarToko() {
 async function beli(x) {
   try {
     Object.assign(saya, await API.rpc('beli', { p_profil: saya.id, p_barang: x.id }));
-    if (dicoba) bunyi([523, 659, 784]);
+    if (dicoba) bunyi('beli');
     dicoba = null;
     avatar3d.pasang(saya.tampilan, info.barang);
     gambarToko();
@@ -164,6 +154,7 @@ async function masukPapan() {
   if (!papan3d) {
     try { papan3d = new Papan3D($('kanvas-papan'), $('label-pemain'), { ringan }); }
     catch { return pesan('HP ini belum mendukung tampilan 3D. Coba perbarui browser.'); }
+    papan3d.onGerak = bunyi;
   }
   papan3d.bangun(info.tangga, info.ular, info.tema);
   papan3d.kosongkan();
@@ -180,7 +171,7 @@ function keluarPapan() {
   clearInterval(jamSoal); soal = null;
   papan3d?.kosongkan();
 }
-$('btn-main').onclick = masukPapan;
+$('btn-main').onclick = () => { if (!document.fullscreenElement) layarPenuh(true); masukPapan(); };
 
 function barisBerubah(row) {
   if (!saya) return;
@@ -242,25 +233,22 @@ $('btn-peringkat').onclick = async () => {
     }));
   } catch (e) { pesan(e.message); }
 };
-function labelTombol() {
-  $('btn-suara').classList.toggle('mati', !suara);
-  $('btn-grafis').textContent = ringan ? 'Lite' : 'HD';
-}
-labelTombol();
-$('btn-suara').onclick = () => { suara = !suara; simpanLokal('suara', suara ? 'nyala' : 'mati'); labelTombol(); };
+$('btn-grafis').textContent = ringan ? 'Lite' : 'HD';
 $('btn-grafis').onclick = () => {
   simpanLokal('grafis', ringan ? 'hd' : 'ringan');
   location.reload();
 };
-$('btn-penuh').onclick = async () => {
+async function layarPenuh(diam) {
+  const d = document, e = d.documentElement;
   try {
-    if (document.fullscreenElement) return await document.exitFullscreen();
-    await document.documentElement.requestFullscreen();
-    await screen.orientation?.lock?.('landscape');
+    if (d.fullscreenElement || d.webkitFullscreenElement) return await (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+    await (e.requestFullscreen || e.webkitRequestFullscreen).call(e, { navigationUI: 'hide' });
+    await screen.orientation?.lock?.('landscape').catch(() => {});
   } catch {
-    if (!document.fullscreenElement) pesan('Layar penuh tidak didukung browser ini. Di iPhone: Share > Add to Home Screen.');
+    if (!diam) pesan('Layar penuh tidak didukung browser ini. Di iPhone: Share > Add to Home Screen.');
   }
-};
+}
+document.querySelectorAll('[data-penuh]').forEach(b => { b.onclick = () => layarPenuh(false); });
 
 // ---------- Kocok & soal ----------
 const tunggu = ms => new Promise(r => setTimeout(r, ms));
@@ -268,13 +256,12 @@ $('btn-kocok').onclick = async () => {
   if (bergerak || soal) return;
   const tombol = $('btn-kocok'), dadu = $('dadu');
   tombol.disabled = true; bergerak = true;
-  dadu.classList.add('goyang');
+  dadu.classList.add('goyang'); bunyi('dadu');
   const acak = setInterval(() => { dadu.dataset.n = 1 + Math.floor(Math.random() * 6); }, 110);
   try {
     const [q] = await Promise.all([API.rpc('kocok', { p_profil: saya.id }), tunggu(800)]);
     clearInterval(acak); dadu.classList.remove('goyang'); dadu.dataset.n = q.dadu;
-    bunyi([440, 660]);
-    await tunggu(650);
+    await Promise.all([tunggu(650), siapkanGambar(q)]);
     bukaSoal(q);
   } catch (e) {
     pesan(e.message);
@@ -284,23 +271,25 @@ $('btn-kocok').onclick = async () => {
   }
 };
 
-function urlGambar(u) {
-  if (!u) return '';
-  const m = /drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?.*id=|thumbnail\?.*id=)([\w-]+)/.exec(u);
-  if (m) return `https://drive.google.com/thumbnail?id=${m[1]}&sz=w1000`;
-  return /^https:\/\//.test(u) ? u : '';
+function siapkanGambar(q) {
+  return Promise.race([muatGambar([q.soal, q.a, q.b, q.c, q.d], ambilGambar).catch(() => {}), tunggu(5000)]);
 }
 function bukaSoal(q) {
   soal = q; pilihan = null;
   $('soal-mapel').textContent = q.mapel;
   $('soal-dadu').textContent = 'Dadu: ' + q.dadu;
-  $('soal-teks').textContent = q.soal;
+  const gambarSoal = () => {
+    $('soal-teks').replaceChildren(); isiKaya($('soal-teks'), q.soal);
+    $('soal-opsi').querySelectorAll('button').forEach(b => {
+      b.replaceChildren(el('b', '', b.dataset.k.toUpperCase() + '.')); isiKaya(b, q[b.dataset.k]);
+    });
+  };
   const img = $('soal-gambar'), u = urlGambar(q.url_gambar);
   img.hidden = !u;
   if (u) img.src = u; else img.removeAttribute('src');
-  $('soal-opsi').replaceChildren(...['a', 'b', 'c', 'd'].map(k => {
+  $('soal-opsi').replaceChildren(...['a', 'b', 'c', 'd'].filter(k => q[k]).map(k => {
     const b = el('button');
-    b.append(el('b', '', k.toUpperCase() + '.'), document.createTextNode(q[k]));
+    b.dataset.k = k;
     b.onclick = () => {
       if (mengirim) return;
       pilihan = k.toUpperCase();
@@ -309,11 +298,15 @@ function bukaSoal(q) {
     };
     return b;
   }));
+  gambarSoal();
+  siapkanGambar(q).then(() => { if (soal === q) gambarSoal(); });
   $('btn-jawab').disabled = true; $('btn-jawab').textContent = 'JAWAB';
+  let detikBunyi = 0;
   const habis = Date.now() + q.sisa * 1000;
   const detak = () => {
     const sisa = Math.max(0, (habis - Date.now()) / 1000);
     $('soal-detik').textContent = Math.ceil(sisa) + ' dtk';
+    if (sisa > 0 && sisa <= 5 && Math.ceil(sisa) !== detikBunyi) { detikBunyi = Math.ceil(sisa); bunyi('detik'); }
     $('soal-batang').style.width = Math.min(100, sisa / q.detik * 100) + '%';
     if (sisa <= 0) { clearInterval(jamSoal); kirim(''); }
   };
@@ -352,7 +345,7 @@ async function kirim(jawaban) {
     ? (h.jalur === 'tangga' ? `Benar! Dapat tangga, naik ke ${h.akhir}` : h.jalur === 'ular' ? `Benar, tapi kena ular. Turun ke ${h.akhir}` : `Benar! Maju ke ${h.akhir}`)
     : (h.status === 'waktu' ? 'Waktu habis. Mundur 1 kotak' : 'Belum tepat. Mundur 1 kotak');
   k.hidden = false;
-  bunyi(h.status === 'benar' ? [523, 659, 784] : [330, 220]);
+  bunyi(h.status === 'benar' ? 'benar' : 'salah');
   saya.posisi = h.akhir;
   await papan3d.jalan(saya.id, h.awal, h.darat, h.akhir);
   if (h.finish) {
@@ -380,14 +373,15 @@ function tampilFinish(f) {
   $('finish-rincian').replaceChildren(...baris.map(([t, n]) => {
     const d = el('div'); d.append(el('span', '', t), el('b', '', '+' + n)); return d;
   }), (() => { const d = el('div', 'total'); d.append(el('span', '', 'Total'), el('span', '', `+${total} poin`)); return d; })());
-  bunyi([523, 659, 784, 1046]);
+  bunyi('finish');
   layar('finish');
 }
-$('btn-pembahasan').onclick = () => {
+$('btn-pembahasan').onclick = async () => {
+  await muatGambar((hasilFinish.pembahasan || []).map(p => p.soal || ''), ambilGambar).catch(() => {});
   modal('Pembahasan', (hasilFinish.pembahasan || []).map(p => {
     const d = el('div', 'item-bahas' + (p.status === 'benar' ? ' benar' : ''));
     const jawabanmu = p.status === 'waktu' || !p.pilihan ? 'waktu habis' : p.pilihan;
-    d.append(el('b', '', p.soal), el('span', '', `Jawabanmu: ${jawabanmu} · Kunci: ${p.kunci}`));
+    d.append(isiKaya(el('b'), p.soal), el('span', '', `Jawabanmu: ${jawabanmu} · Kunci: ${p.kunci}`));
     if (p.pembahasan) d.append(el('span', '', p.pembahasan));
     return d;
   }));

@@ -255,9 +255,10 @@ export class Papan3D {
     q.sibuk = true;
     const beda = darat - dari;
     if (Math.abs(beda) <= 6) {
-      for (let n = dari; n !== darat;) { n += Math.sign(beda); await this.lompat(q, posKotak(n)); }
+      for (let n = dari; n !== darat;) { n += Math.sign(beda); if (id === this.idSaya) this.onGerak?.('langkah'); await this.lompat(q, posKotak(n)); }
     } else await this.lompat(q, posKotak(darat), 700);
     if (akhir !== darat) {
+      if (id === this.idSaya) this.onGerak?.(akhir > darat ? 'tangga' : 'ular');
       if (this.kurva[darat] && this.ular[darat] === akhir) {
         const kv = this.kurva[darat];
         await this.tween(1500, t => { q.badan.position.copy(kv.getPoint(t * t * (3 - 2 * t))); q.badan.position.y += .12; });

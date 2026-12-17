@@ -134,3 +134,22 @@ input { min-height: 44px; border: 2px solid #ddd6fe; border-radius: 14px; paddin
 .putar h2, .putar p { margin: 0; }
 @keyframes miring { 0%, 20% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
 @media (orientation: portrait) and (pointer: coarse) { .putar { display: flex; } }
+
+/* Suara, layar penuh, tautan admin */
+a.btn { display: flex; align-items: center; justify-content: center; }
+.tautan { justify-content: center; flex-wrap: wrap; }
+button[data-suara] .coret { display: none; }
+button[data-suara].mati .coret { display: inline; }
+button[data-suara].mati .gelombang { display: none; }
+button[data-suara].mati { opacity: .6; }
+.alat-luar { position: fixed; z-index: 7; right: max(8px, env(safe-area-inset-right)); top: 50%; transform: translateY(-50%); display: none; flex-direction: column; gap: 8px; }
+body[data-layar="login"] .alat-luar, body[data-layar="profil"] .alat-luar, body[data-layar="lobi"] .alat-luar { display: flex; }
+.alat-luar button { width: 44px; height: 44px; border-radius: 14px; border: 0; background: #fff; color: #1e1b4b; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px #0003; cursor: pointer; }
+.layar.lobi { padding-right: calc(60px + env(safe-area-inset-right)); }
+
+/* Gambar di soal, jawaban, dan pembahasan */
+.gbr { max-width: 100%; height: auto; vertical-align: middle; border-radius: 10px; background: #fff; }
+.soal-isi .gbr { max-height: 48vh; }
+.opsi .gbr { max-height: 17vh; max-width: calc(100% - 34px); margin: 2px 0; }
+.item-bahas .gbr { max-height: 36vh; align-self: flex-start; }
+.item-bahas b { font-weight: 600; white-space: pre-line; }

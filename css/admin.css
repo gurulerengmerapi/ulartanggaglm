@@ -39,3 +39,22 @@ dialog { border: 0; border-radius: 20px; padding: 0; width: min(560px, calc(100%
 dialog .form { margin: 0; max-width: none; }
 dialog::backdrop { background: #1e1b4baa; }
 .pesan { position: fixed; z-index: 20; left: 50%; bottom: 16px; transform: translateX(-50%); background: #1e1b4b; color: #fff; border-radius: 14px; padding: 10px 16px; font-size: 14px; max-width: calc(100% - 24px); }
+
+/* Import soal & gambar */
+.form.lebar { max-width: 760px; }
+.ket { margin: 0; font-size: 14px; line-height: 1.5; }
+.form pre { overflow-x: auto; background: #f5f3ff; border-radius: 12px; padding: 12px; font-size: 12.5px; }
+summary { cursor: pointer; font-size: 14px; font-weight: 500; }
+.btn.kecil { align-self: flex-start; min-height: 34px; padding: 5px 10px; font-size: 13px; margin-top: -6px; }
+.pratinjau-soal { display: flex; flex-direction: column; gap: 10px; max-width: 760px; margin-bottom: 16px; }
+.kartu-pratinjau { background: #fff; border-radius: 16px; padding: 12px 14px; font-size: 14px; display: flex; flex-direction: column; gap: 6px; border: 2px solid transparent; }
+.kartu-pratinjau.salah { border-color: #fca5a5; background: #fef2f2; }
+.kartu-pratinjau .kunci { background: #dcfce7; border-radius: 8px; }
+.kartu-pratinjau div { white-space: pre-line; padding: 2px 6px; }
+.kartu-pratinjau small { color: #92400e; white-space: pre-line; }
+.kartu-pratinjau small.galat { color: #991b1b; }
+.gbr { max-width: 100%; max-height: 220px; height: auto; vertical-align: middle; border-radius: 8px; border: 1px solid #ede9fe; }
+.lihat { display: flex; flex-direction: column; gap: 6px; font-size: 14px; background: #f5f3ff; border-radius: 12px; padding: 10px; }
+.lihat:empty { display: none; }
+.lihat div { white-space: pre-line; }
+.login a { color: #6d28d9; }

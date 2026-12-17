@@ -1,0 +1,9 @@
+{
+  "name": "Ular Tangga TKA",
+  "short_name": "Ular Tangga",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#312e81",
+  "theme_color": "#312e81"
+}

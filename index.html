@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#312e81">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
 <title>Ular Tangga TKA</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="css/style.css">
@@ -22,6 +26,7 @@
     <button id="btn-login" class="btn kuning">Masuk dengan Google</button>
     <p id="ket-demo" class="kecil" hidden>Mode demo: belum terhubung ke server.</p>
     <p id="ket-webview" class="kecil" hidden>Login Google tidak bisa dari dalam WhatsApp/Instagram/TikTok. Buka link ini di Chrome atau Safari.</p>
+    <a class="btn polos mini" href="admin.html">Masuk sebagai guru (admin)</a>
   </div>
 </section>
 
@@ -33,7 +38,7 @@
       <input id="input-nama" maxlength="20" placeholder="Nama panggilan baru" autocomplete="off">
       <button class="btn kuning">Tambah</button>
     </form>
-    <button id="btn-logout" class="btn polos">Keluar akun</button>
+    <div class="baris tautan"><button id="btn-logout" class="btn polos">Keluar akun</button><a class="btn polos" href="admin.html">Masuk sebagai guru (admin)</a></div>
   </div>
 </section>
 
@@ -63,9 +68,10 @@
     <button id="btn-kamera" aria-label="Ubah kamera"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
     <button id="btn-toko" aria-label="Toko karakter"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/></svg></button>
     <button id="btn-peringkat" aria-label="Peringkat"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1 5 4 5M17 6h3c0 3-1 5-4 5M12 14v5M8 20h8"/></svg></button>
-    <button id="btn-suara" aria-label="Suara"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="gelombang" d="M17 9a4 4 0 0 1 0 6"/></svg></button>
+    <button data-suara="efek" aria-label="Efek suara"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="gelombang" d="M17 9a4 4 0 0 1 0 6"/></svg></button>
+    <button data-suara="musik" aria-label="Musik"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path class="coret" d="M3 3l18 18"/></svg></button>
     <button id="btn-grafis" aria-label="Kualitas grafis">HD</button>
-    <button id="btn-penuh" aria-label="Layar penuh"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+    <button data-penuh aria-label="Layar penuh"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
   </div>
   <button id="btn-kocok" class="kocok"><span class="dadu" id="dadu" data-n="5"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><b>KOCOK</b></button>
   <div id="kabar" class="kabar" hidden></div>
@@ -98,6 +104,12 @@
     <div class="dua"><button id="btn-finish-toko" class="btn muda">Ke toko</button><button id="btn-main-lagi" class="btn kuning">MAIN LAGI</button></div>
   </div>
 </section>
+
+<div class="alat-luar">
+  <button data-suara="musik" aria-label="Musik"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path class="coret" d="M3 3l18 18"/></svg></button>
+  <button data-suara="efek" aria-label="Efek suara"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="gelombang" d="M17 9a4 4 0 0 1 0 6"/></svg></button>
+  <button data-penuh aria-label="Layar penuh"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+</div>
 
 <div id="modal" class="modal" hidden>
   <div class="kartu">

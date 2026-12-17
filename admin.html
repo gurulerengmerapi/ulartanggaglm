@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="css/admin.css">
 <script src="js/vendor/supabase.js"></script>
 <script src="js/vendor/xlsx.full.min.js"></script>
+<script src="js/vendor/fflate.js"></script>
 <script src="js/config.js"></script>
 <script type="module" src="js/admin.js"></script>
 </head>
@@ -20,6 +21,7 @@
     <label>Password<input id="login-sandi" type="password" autocomplete="current-password" required></label>
     <button class="btn utama">Masuk</button>
     <p id="ket-demo" hidden>Mode demo: username <b>admin</b>, password <b>admin</b>.</p>
+    <p><a href="./">Kembali ke game</a></p>
   </form>
 </section>
 
@@ -29,6 +31,7 @@
     <nav id="nav">
       <button data-tab="siswa" class="aktif">Siswa</button>
       <button data-tab="soal">Soal</button>
+      <button data-tab="impor">Import soal</button>
       <button data-tab="toko">Toko</button>
       <button data-tab="laporan">Laporan</button>
       <button data-tab="atur">Pengaturan</button>
@@ -61,6 +64,41 @@
         <thead><tr><th>Mapel</th><th>Materi</th><th>Soal</th><th>Kunci</th><th>Aktif</th><th>Aksi</th></tr></thead>
         <tbody id="baris-soal"></tbody>
       </table></div>
+    </section>
+
+    <section data-isi="impor" hidden>
+      <div class="form lebar">
+        <h2>Import soal pilihan ganda A–C</h2>
+        <p class="ket">Pilih file <b>ZIP</b> hasil skill <b>konversi-soal-ular-tangga</b>. Isinya file <b>soal.txt</b> dan gambar-gambarnya. Soal diperiksa dulu, belum langsung tersimpan.</p>
+        <label>File ZIP<input id="impor-file" type="file" accept=".zip,.txt,image/png,image/jpeg,image/webp" multiple></label>
+        <label id="impor-mapel-wadah" hidden>Mapel untuk soal ini<input id="impor-mapel" list="daftar-mapel" placeholder="mis. Matematika"></label>
+        <p id="impor-ringkas" class="ket" hidden></p>
+        <div class="alat" id="impor-aksi" hidden><button id="impor-simpan" type="button" class="btn utama"></button><button id="impor-batal" type="button" class="btn">Batal</button></div>
+      </div>
+      <div id="impor-daftar" class="pratinjau-soal"></div>
+      <details class="form lebar"><summary>Lihat contoh isi soal.txt</summary>
+<pre>#FORMAT-ULAR-TANGGA v1
+mapel: Matematika
+
+== SOAL 1 ==
+materi: Operasi hitung
+tanya: Hasil dari 25 x 4 adalah ...
+A: 29
+B: 100
+C: 254
+kunci: B
+pembahasan: 25 x 4 = 100
+
+== SOAL 2 ==
+materi: Bangun datar
+tanya: Manakah yang merupakan segitiga?
+[[gambar: s02-soal.png]]
+A: [[gambar: s02-opsiA.png]]
+B: [[gambar: s02-opsiB.png]]
+C: [[gambar: s02-opsiC.png]]
+kunci: A
+pembahasan: Segitiga memiliki tiga sisi.</pre>
+      </details>
     </section>
 
     <section data-isi="toko" hidden>
@@ -113,11 +151,17 @@
     <label>Mapel<input name="mapel" required list="daftar-mapel"><datalist id="daftar-mapel"></datalist></label>
     <label>Materi<input name="materi"></label>
     <label>Soal<textarea name="soal" rows="3" required></textarea></label>
-    <label>Opsi A<input name="a" required></label>
-    <label>Opsi B<input name="b" required></label>
-    <label>Opsi C<input name="c" required></label>
-    <label>Opsi D<input name="d" required></label>
-    <label>Kunci<select name="kunci"><option>A</option><option>B</option><option>C</option><option>D</option></select></label>
+    <button type="button" class="btn kecil" data-sisip="soal">+ Gambar di soal</button>
+    <label>Jawaban A<textarea name="a" rows="2" required></textarea></label>
+    <button type="button" class="btn kecil" data-sisip="a">+ Gambar di jawaban A</button>
+    <label>Jawaban B<textarea name="b" rows="2" required></textarea></label>
+    <button type="button" class="btn kecil" data-sisip="b">+ Gambar di jawaban B</button>
+    <label>Jawaban C<textarea name="c" rows="2" required></textarea></label>
+    <button type="button" class="btn kecil" data-sisip="c">+ Gambar di jawaban C</button>
+    <label id="baris-d" hidden>Jawaban D (soal lama)<textarea name="d" rows="2"></textarea></label>
+    <input id="file-sisip" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+    <div id="lihat-soal" class="lihat"></div>
+    <label>Kunci<select name="kunci"><option>A</option><option>B</option><option>C</option><option id="kunci-d">D</option></select></label>
     <label>Pembahasan<textarea name="pembahasan" rows="2"></textarea></label>
     <label>Link gambar (opsional, boleh link Google Drive)<input name="url_gambar"></label>
     <label class="cek"><input name="aktif" type="checkbox"> Soal aktif</label>
