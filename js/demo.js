@@ -134,6 +134,8 @@ const RPC = {
         return { ok: true };
       }
       case 'soal_hapus': db.soal = db.soal.filter(s => s.id !== d.id); return { ok: true };
+      case 'soal_hapus_banyak': { const n = db.soal.length; db.soal = db.soal.filter(s => !d.ids.includes(s.id)); return { ok: true, jumlah: n - db.soal.length }; }
+      case 'soal_hapus_semua': { const n = db.soal.length; db.soal = []; return { ok: true, jumlah: n }; }
       case 'barang': return db.barang;
       case 'barang_simpan': Object.assign(db.barang.find(b => b.id === d.id), d); return { ok: true };
       case 'pengaturan': return db.atur;

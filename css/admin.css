@@ -61,7 +61,11 @@ summary { cursor: pointer; font-size: 14px; font-weight: 500; }
 
 /* Pilih soal yang dipakai */
 .catatan { margin: -4px 0 12px; }
-tr.tak-dipakai td:not(:first-child):not(:last-child) { opacity: .45; }
+tr.tak-dipakai td:nth-child(n+4) { opacity: .45; }
+.aksi-soal { display: flex; flex-direction: column; align-items: stretch; }
+.aksi-soal .btn { white-space: nowrap; }
+label.pilih-semua { align-items: center; gap: 4px; font-weight: 600; cursor: pointer; }
+label.pilih-semua input { width: 26px; min-height: 26px; }
 td input[type=checkbox] { display: block; margin: auto; width: 26px; min-height: 26px; cursor: pointer; }
 .kartu-pratinjau label.cek { font-weight: 600; color: #4c1d95; }
 .kartu-pratinjau.lewati { opacity: .55; }

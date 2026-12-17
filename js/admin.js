@@ -108,6 +108,14 @@ $('reset-papan').onclick = coba(async () => {
 
 // ---------- Soal ----------
 let soalDiedit = null;
+const terpilih = new Set();
+function gambarPilih(list) {
+  const n = terpilih.size, semua = $('pilih-semua');
+  $('hapus-pilih').disabled = !n;
+  $('hapus-pilih').textContent = n ? `Hapus yang dicentang (${n})` : 'Hapus yang dicentang';
+  semua.checked = !!n && n === list.length; semua.indeterminate = !!n && n < list.length;
+  $('hapus-semua').disabled = !soal.length;
+}
 async function muatSoal() {
   soal = await aksi('soal');
   const mapel = [...new Set(soal.map(s => s.mapel))].sort(), lama = $('saring-mapel').value;
@@ -126,6 +134,10 @@ async function aturPakai(list, nilai) {
 }
 function gambarSoal() {
   const list = soalTampil();
+  // yang boleh terhapus hanya soal yang sedang terlihat di tabel
+  const adaId = new Set(list.map(s => s.id));
+  terpilih.forEach(id => { if (!adaId.has(id)) terpilih.delete(id); });
+  gambarPilih(list);
   $('ringkas-pakai').textContent = `${soal.filter(s => s.aktif).length} dari ${soal.length} soal dipakai`;
   baris($('baris-soal'), list, s => {
     const c = el('input'); c.type = 'checkbox'; c.checked = s.aktif; c.setAttribute('aria-label', 'Dipakai');
@@ -136,13 +148,16 @@ function gambarSoal() {
       gambarSoal();
     };
     const t = tanpaGambar(s.soal);
-    return [c, s.mapel, s.materi, t.length > 110 ? t.slice(0, 110) + '…' : t, s.kunci,
-      [tombol('Edit', () => editSoal(s)),
-      tombol('Hapus', async () => {
+    const p = el('input'); p.type = 'checkbox'; p.checked = terpilih.has(s.id); p.setAttribute('aria-label', 'Pilih soal');
+    p.onchange = () => { if (p.checked) terpilih.add(s.id); else terpilih.delete(s.id); gambarPilih(list); };
+    const aksiSoal = el('div', 'aksi-soal');
+    aksiSoal.append(tombol('✏️ Edit', () => editSoal(s)),
+      tombol('🗑️ Hapus', async () => {
         if (!confirm('Hapus soal ini?' + (s.id.startsWith('web-') ? '' : '\nSoal ini akan muncul lagi bila masih ada di Sheets saat sinkron.'))) return;
-        await aksi('soal_hapus', { id: s.id }); await muatSoal();
-      }, 'bahaya')]];
-  }, 6);
+        await aksi('soal_hapus', { id: s.id }); await muatSoal(); pesan('Soal dihapus.');
+      }, 'bahaya'));
+    return [p, aksiSoal, c, s.mapel, s.materi, t.length > 110 ? t.slice(0, 110) + '…' : t, s.kunci];
+  }, 7);
   [...$('baris-soal').rows].forEach((tr, i) => tr.classList.toggle('tak-dipakai', list[i] ? !list[i].aktif : false));
 }
 const pakaiMassal = nilai => coba(async () => {
@@ -150,6 +165,27 @@ const pakaiMassal = nilai => coba(async () => {
   if (!list.length) return pesan('Tidak ada yang perlu diubah.');
   if (!confirm(nilai ? `Pakai ${list.length} soal ini di game?` : `${list.length} soal ini tidak akan muncul di game. Lanjutkan?`)) return;
   await aturPakai(list, nilai); gambarSoal(); pesan('Tersimpan.');
+});
+$('pilih-semua').onchange = e => {
+  terpilih.clear();
+  if (e.target.checked) soalTampil().forEach(s => terpilih.add(s.id));
+  gambarSoal();
+};
+const catatanSheets = list => list.some(s => !s.id.startsWith('web-')) ? '\n\nSoal yang berasal dari Sheets akan muncul lagi kalau Anda klik Sinkronkan, kecuali dihapus juga di Sheets.' : '';
+$('hapus-pilih').onclick = coba(async () => {
+  const list = soalTampil().filter(s => terpilih.has(s.id));
+  if (!list.length) return;
+  if (!confirm(`Hapus ${list.length} soal yang dicentang? Soal yang sudah dihapus tidak bisa dikembalikan.` + catatanSheets(list))) return;
+  const h = await aksi('soal_hapus_banyak', { ids: list.map(s => s.id) });
+  terpilih.clear(); await muatSoal(); pesan(`${h.jumlah} soal dihapus.`);
+});
+$('hapus-semua').onclick = coba(async () => {
+  if (!soal.length) return;
+  const ketik = prompt(`SEMUA ${soal.length} soal akan dihapus (termasuk yang tidak tampil karena filter) dan tidak bisa dikembalikan.` + catatanSheets(soal) + '\n\nKetik HAPUS untuk melanjutkan:');
+  if (ketik === null) return;
+  if (ketik.trim().toUpperCase() !== 'HAPUS') return pesan('Batal. Tidak ada soal yang dihapus.');
+  const h = await aksi('soal_hapus_semua');
+  terpilih.clear(); await muatSoal(); pesan(`${h.jumlah} soal dihapus.`);
 });
 $('pakai-semua').onclick = pakaiMassal(true);
 $('pakai-tidak').onclick = pakaiMassal(false);

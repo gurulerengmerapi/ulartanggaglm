@@ -63,16 +63,19 @@ const keDataUrl = blob => new Promise((ya, tidak) => {
 export async function siapkanGambar(blob) {
   let img;
   try { img = await createImageBitmap(blob); } catch { throw new Error('File ini bukan gambar yang bisa dibaca.'); }
-  let lebar = Math.min(img.width, 1000), data = await keDataUrl(blob);
-  if (data.length <= 350000 && img.width <= 1600) return data;
+  const asli = await keDataUrl(blob);
+  if (asli.length <= 130000 && img.width <= 1200) return asli;
+  let lebar = Math.min(img.width, 900);
   for (let i = 0; i < 6; i++, lebar = Math.round(lebar * .75)) {
     const c = document.createElement('canvas');
     c.width = lebar; c.height = Math.round(img.height * lebar / img.width);
     const g = c.getContext('2d');
     g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
     g.drawImage(img, 0, 0, c.width, c.height);
-    data = c.toDataURL('image/jpeg', .84);
-    if (data.length <= 350000) return data;
+    let data = c.toDataURL('image/webp', .82);
+    if (!data.startsWith('data:image/webp')) data = c.toDataURL('image/jpeg', .8);
+    if (asli.length <= data.length && asli.length <= 350000 && img.width <= 1600 && /^data:image\/(png|jpeg|webp);/.test(asli)) return asli;
+    if (data.length <= 250000) return data;
   }
   throw new Error('Gambar terlalu besar.');
 }

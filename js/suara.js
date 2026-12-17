@@ -4,12 +4,16 @@ const tulis = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const keadaan = { musik: baca('musik') !== 'mati', efek: baca('suara') !== 'mati' };
 const KUNCI = { musik: 'musik', efek: 'suara' };
 
-let ctx, busMusik, derau, jam = null, langkah = 0, berikut = 0;
+const VOL_MUSIK = .12, VOL_EFEK = 2.4;
+let ctx, busMusik, busEfek, derau, jam = null, langkah = 0, berikut = 0;
 function siap() {
   try {
     if (!ctx) {
       ctx = new (window.AudioContext || window.webkitAudioContext)();
-      busMusik = ctx.createGain(); busMusik.gain.value = .045; busMusik.connect(ctx.destination);
+      const limiter = ctx.createDynamicsCompressor(); // supaya keras tapi tidak pecah
+      limiter.threshold.value = -8; limiter.ratio.value = 12; limiter.connect(ctx.destination);
+      busMusik = ctx.createGain(); busMusik.gain.value = VOL_MUSIK; busMusik.connect(limiter);
+      busEfek = ctx.createGain(); busEfek.gain.value = VOL_EFEK; busEfek.connect(limiter);
       derau = ctx.createBuffer(1, ctx.sampleRate / 4, ctx.sampleRate);
       const d = derau.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -18,7 +22,7 @@ function siap() {
   } catch { ctx = null; }
   return ctx;
 }
-function nada(f, mulai, lama, { jenis = 'triangle', keras = .12, ke = f, tujuan = ctx.destination } = {}) {
+function nada(f, mulai, lama, { jenis = 'triangle', keras = .12, ke = f, tujuan = busEfek } = {}) {
   const o = ctx.createOscillator(), g = ctx.createGain();
   o.type = jenis;
   o.frequency.setValueAtTime(f, mulai);
@@ -33,7 +37,7 @@ function desis(mulai, lama, keras) {
   s.buffer = derau;
   g.gain.setValueAtTime(keras, mulai);
   g.gain.exponentialRampToValueAtTime(.0001, mulai + lama);
-  s.connect(g).connect(ctx.destination); s.start(mulai); s.stop(mulai + lama);
+  s.connect(g).connect(busEfek); s.start(mulai); s.stop(mulai + lama);
 }
 const deret = (t, fs, jeda, lama, opsi) => fs.forEach((f, i) => nada(f, t + i * jeda, lama, opsi));
 const EFEK = {
@@ -65,7 +69,7 @@ function jadwal() {
 }
 function aturMusik() {
   const perlu = keadaan.musik && !document.hidden && ctx;
-  if (perlu && !jam) { busMusik.gain.value = .045; jadwal(); jam = setInterval(jadwal, 200); }
+  if (perlu && !jam) { busMusik.gain.value = VOL_MUSIK; jadwal(); jam = setInterval(jadwal, 200); }
   if (!perlu && jam) { clearInterval(jam); jam = null; if (ctx) busMusik.gain.value = 0; }
 }
 

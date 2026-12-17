@@ -2,7 +2,7 @@
 import { API } from './api.js';
 import { Papan3D, PratinjauAvatar } from './scene.js';
 import { bunyi } from './suara.js';
-import { urlGambar, muatGambar, isiKaya } from './gambar.js';
+import { urlGambar, muatGambar, unduhLatar, isiKaya } from './gambar.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, kelas, teks) => {
@@ -20,6 +20,12 @@ let soal = null, pilihan = null, jamSoal = null, mengirim = false, bergerak = fa
 let hasilFinish = null, tertunda = null, kartuTerbuka = null;
 let ringan = bacaLokal('grafis') === 'ringan';
 const ambilGambar = ids => API.rpc('gambar_ambil', { p_ids: ids });
+let sudahUnduhLatar = false;
+function siapkanSemuaGambar() {
+  if (sudahUnduhLatar) return;
+  sudahUnduhLatar = true;
+  API.rpc('gambar_daftar').then(d => unduhLatar(d, ambilGambar)).catch(() => {});
+}
 
 function layar(nama) {
   document.body.dataset.layar = nama;
@@ -179,6 +185,7 @@ async function masukPapan() {
   papan3d.kosongkan();
   papan3d.taruh(saya.id, saya, info.barang, true);
   papan3d.mulai();
+  siapkanSemuaGambar();
   stopRealtime?.();
   stopRealtime = API.realtime(saya.id, barisBerubah, onlineBerubah);
   gambarHud();

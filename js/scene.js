@@ -272,6 +272,95 @@ function renderer(canvas, ringan) {
   return r;
 }
 
+// Pak Guru GLM: karakter penjaga yang jalan-jalan di papan. Hanya hiasan, bukan pemain.
+function modelGuru() {
+  const g = new T.Group();
+  const kulit = '#e8b48c', batik = '#9a3412', motif = '#fbbf24', celana = '#1f2937', hitam = '#111827';
+  const poros = (x, y) => { const p = new T.Group(); p.position.set(x, y, 0); g.add(p); return p; };
+  const kaki = [-1, 1].map(s => {
+    const p = poros(s * .115, .42);
+    box(p, .2, .4, .22, celana, 0, -.2, 0); box(p, .21, .09, .3, hitam, 0, -.375, .04);
+    return p;
+  });
+  box(g, .48, .48, .27, batik, 0, .66, 0);
+  [-.135, .135].forEach(z => [[-.14, .8], [.14, .8], [0, .66], [-.14, .52], [.14, .52]].forEach(([x, y]) => {
+    box(g, .075, .075, .02, motif, x, y, z).rotation.z = Math.PI / 4;
+  }));
+  const tangan = [-1, 1].map(s => {
+    const p = poros(s * .35, .86);
+    box(p, .21, .2, .25, batik, 0, -.07, 0); box(p, .19, .38, .22, kulit, 0, -.28, 0);
+    if (s < 0) { box(p, .09, .3, .26, '#2563eb', -.13, -.42, .08); box(p, .07, .26, .275, '#f8fafc', -.13, -.42, .08); }
+    return p;
+  });
+  box(g, .4, .38, .36, kulit, 0, 1.09, 0);
+  box(g, .43, .14, .39, '#171717', 0, 1.25, -.015); box(g, .43, .26, .08, '#171717', 0, 1.13, -.2);
+  box(g, .45, .19, .41, hitam, 0, 1.39, 0); // peci
+  [-1, 1].forEach(s => {
+    box(g, .155, .125, .012, hitam, s * .098, 1.135, .186);
+    box(g, .12, .09, .012, '#e0f2fe', s * .098, 1.135, .193);
+    box(g, .045, .06, .012, hitam, s * .098, 1.135, .2);
+    box(g, .1, .03, .02, hitam, s * .098, 1.23, .19);
+  });
+  box(g, .06, .022, .012, hitam, 0, 1.155, .19);
+  box(g, .2, .05, .025, hitam, 0, 1.005, .19); // kumis
+  box(g, .14, .03, .02, '#7f1d1d', 0, .945, .19);
+  g.userData = { kaki, tangan };
+  return g;
+}
+
+class GuruGLM {
+  constructor(sc, label) {
+    this.badan = new T.Group();
+    this.av = modelGuru(); this.av.scale.setScalar(.64);
+    this.badan.add(this.av); sc.add(this.badan);
+    this.tag = document.createElement('span');
+    this.tag.className = 'tag guru'; this.tag.textContent = 'GLM';
+    label.appendChild(this.tag);
+    this.n = 5 + Math.floor(Math.random() * 30);
+    this.badan.position.copy(this.titik(this.n));
+    this.diam = 1; this.rute = []; this.t = 0; this.lambai = false;
+  }
+  titik(n) { const p = posKotak(n); p.x += .2; p.z -= .2; return p; }
+  perbarui(dt, waktu) {
+    const { kaki, tangan } = this.av.userData, b = this.badan;
+    let ayun = 0;
+    if (!this.rute.length) {
+      this.diam -= dt;
+      const tengok = Math.sin(waktu * .9) * .5;
+      b.rotation.y += (tengok - b.rotation.y) * Math.min(1, dt * 4);
+      if (this.diam <= 0) {
+        let tuju = this.n + (Math.random() < .5 ? -1 : 1) * (2 + Math.floor(Math.random() * 8));
+        if (tuju < 2 || tuju > 99) tuju = 2 * this.n - tuju;
+        for (let k = this.n; k !== tuju;) { k += Math.sign(tuju - this.n); this.rute.push(k); }
+        this.t = 0; this.dari = b.position.clone();
+      }
+    } else {
+      this.t += dt / .72;
+      const t = Math.min(1, this.t), ke = this.titik(this.rute[0]);
+      b.position.lerpVectors(this.dari, ke, t);
+      if (Math.abs(ke.y - this.dari.y) > .01) b.position.y += Math.sin(t * Math.PI) * .3;
+      const hadap = Math.atan2(ke.x - this.dari.x, ke.z - this.dari.z);
+      const beda = Math.atan2(Math.sin(hadap - b.rotation.y), Math.cos(hadap - b.rotation.y));
+      b.rotation.y += beda * Math.min(1, dt * 10);
+      ayun = Math.sin(waktu * 9) * .65;
+      if (t === 1) {
+        this.n = this.rute.shift(); this.t = 0; this.dari = b.position.clone();
+        if (!this.rute.length) { this.diam = 1.5 + Math.random() * 3; this.lambai = Math.random() < .5; }
+      }
+    }
+    kaki[0].rotation.x = ayun; kaki[1].rotation.x = -ayun;
+    tangan[0].rotation.x = -ayun * .5;
+    const angkat = !this.rute.length && this.lambai;
+    tangan[1].rotation.x = angkat ? 0 : ayun;
+    tangan[1].rotation.z = angkat ? 2.6 + Math.sin(waktu * 7) * .3 : 0;
+  }
+  label(cam, w, h) {
+    const v = this.badan.position.clone(); v.y += 1.08; v.project(cam);
+    this.tag.style.display = v.z < 1 ? '' : 'none';
+    this.tag.style.transform = `translate(-50%,-100%) translate(${(v.x + 1) / 2 * w}px,${(1 - v.y) / 2 * h}px)`;
+  }
+}
+
 export class Papan3D {
   constructor(canvas, label, { ringan }) {
     this.canvas = canvas; this.label = label; this.ringan = ringan;
@@ -359,6 +448,7 @@ export class Papan3D {
     box(g, .13, .28, .13, emas, p.x - .2, p.y + .3, p.z - .25); box(g, .44, .16, .44, emas, p.x - .2, p.y + .08, p.z - .25);
     this.sc.add(g);
     this.buatDekor(tema);
+    this.guru ||= new GuruGLM(this.sc, this.label);
   }
 
   buatDekor(tema) {
@@ -534,6 +624,7 @@ export class Papan3D {
       q.tag.style.transform = `translate(-50%,-100%) translate(${(v.x + 1) / 2 * w}px,${(1 - v.y) / 2 * h}px)`;
     });
     const dt2 = kini * .001;
+    if (this.guru) { this.guru.perbarui(dt, dt2); this.guru.label(this.cam, w, h); }
     this.kepala?.forEach(k => {
       const f = dt2 + k.userData.fase;
       k.rotation.y = k.userData.arah + Math.sin(f * 1.3) * .22;

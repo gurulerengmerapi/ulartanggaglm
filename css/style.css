@@ -57,6 +57,7 @@ input { min-height: 44px; border: 2px solid #ddd6fe; border-radius: 14px; paddin
 #label-pemain { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .tag { position: absolute; left: 0; top: 0; background: #1e1b4bdd; color: #fff; border-radius: 8px; padding: 1px 6px; font-size: 9px; font-weight: 500; white-space: nowrap; }
 .tag.saya { border: 1.5px solid #facc15; font-weight: 600; z-index: 2; }
+.tag.guru { background: #facc15; color: #1e1b4b; font-weight: 600; }
 .hud { position: absolute; border-radius: 16px; }
 .hud-profil { left: max(12px, env(safe-area-inset-left)); top: 10px; display: flex; align-items: center; gap: 8px; background: #fff; padding: 6px 12px 6px 6px; }
 .hud-profil .inisial { width: 34px; height: 34px; border-radius: 10px; background: #2563eb; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; }

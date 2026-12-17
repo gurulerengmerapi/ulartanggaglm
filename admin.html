@@ -66,9 +66,13 @@
         <button id="pakai-semua" class="btn">Pakai semua yang tampil</button>
         <button id="pakai-tidak" class="btn">Jangan pakai yang tampil</button>
       </div>
-      <p class="ket catatan">Centang kolom <b>Dipakai</b> untuk soal yang boleh muncul di game. Perubahan langsung tersimpan.</p>
+      <div class="alat">
+        <button id="hapus-pilih" class="btn bahaya" disabled>Hapus yang dicentang</button>
+        <button id="hapus-semua" class="btn bahaya">Hapus seluruh soal</button>
+      </div>
+      <p class="ket catatan">Centang kolom <b>Pilih</b> untuk menghapus beberapa soal sekaligus. Centang kolom <b>Dipakai</b> untuk soal yang boleh muncul di game.</p>
       <div class="gulung"><table>
-        <thead><tr><th>Dipakai</th><th>Mapel</th><th>Materi</th><th>Soal</th><th>Kunci</th><th>Aksi</th></tr></thead>
+        <thead><tr><th><label class="pilih-semua">Pilih<input id="pilih-semua" type="checkbox" aria-label="Pilih semua soal yang tampil"></label></th><th>Aksi</th><th>Dipakai</th><th>Mapel</th><th>Materi</th><th>Soal</th><th>Kunci</th></tr></thead>
         <tbody id="baris-soal"></tbody>
       </table></div>
     </section>
