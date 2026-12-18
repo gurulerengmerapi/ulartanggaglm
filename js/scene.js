@@ -236,7 +236,7 @@ class Dadu3D {
   lempar() { this.fase = 'putar'; this.t0 = performance.now(); this.m.scale.setScalar(1); }
   mendarat(n) {
     const [rx, ry] = HADAP[n];
-    this.akhir = new T.Quaternion().setFromEuler(new T.Euler(.42, -.5, 0))
+    this.akhir = new T.Quaternion().setFromEuler(new T.Euler(.1, -.12, 0))
       .multiply(new T.Quaternion().setFromEuler(new T.Euler(rx, ry, 0)));
     this.fase = 'jatuh'; this.t0 = performance.now();
     return new Promise(ok => { this.ok = ok; setTimeout(() => this.selesai(), 2500); });
