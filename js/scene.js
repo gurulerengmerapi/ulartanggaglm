@@ -218,26 +218,27 @@ function buatDadu() {
   // urutan sisi BoxGeometry: +x, -x, +y, -y, +z, -z
   return new T.Mesh(geo, [2, 5, 3, 4, 1, 6].map(n => new T.MeshStandardMaterial({ map: muka(n), roughness: .28 })));
 }
-const HADAP = { 1: [0, 0], 6: [0, Math.PI], 2: [0, -Math.PI / 2], 5: [0, Math.PI / 2], 3: [Math.PI / 2, 0], 4: [-Math.PI / 2, 0] };
+// Putaran yang membuat sisi bernomor n menghadap ke ATAS (sisi: +x=2, -x=5, +y=3, -y=4, +z=1, -z=6)
+const X = new T.Vector3(1, 0, 0), Z = new T.Vector3(0, 0, 1);
+const sumbu = (v, a) => new T.Quaternion().setFromAxisAngle(v, a);
+const ATAS = { 3: sumbu(X, 0), 4: sumbu(X, Math.PI), 1: sumbu(X, -Math.PI / 2), 6: sumbu(X, Math.PI / 2), 2: sumbu(Z, Math.PI / 2), 5: sumbu(Z, -Math.PI / 2) };
 
 class Dadu3D {
   constructor() {
     this.sc = new T.Scene();
     this.cam = new T.PerspectiveCamera(34, 2, .1, 30);
-    this.cam.position.set(0, 0, 7);
+    this.cam.position.set(0, 4.3, 5.6); this.cam.lookAt(0, .1, 0);
     this.sc.add(new T.HemisphereLight(0xffffff, 0xa78bfa, 2.2));
     const d = new T.DirectionalLight(0xffffff, 2.2); d.position.set(-3, 5, 6); this.sc.add(d);
     this.m = buatDadu();
     this.bayang = new T.Mesh(new T.CircleGeometry(.85, 40), new T.MeshBasicMaterial({ color: 0x1e1b4b, transparent: true, opacity: .3, depthWrite: false }));
-    this.bayang.rotation.x = -1.35; this.bayang.position.set(0, -1.02, 0);
+    this.bayang.rotation.x = -Math.PI / 2; this.bayang.position.set(0, -.52, 0);
     this.sc.add(this.m, this.bayang);
     this.fase = null;
   }
   lempar() { this.fase = 'putar'; this.t0 = performance.now(); this.m.scale.setScalar(1); }
   mendarat(n) {
-    const [rx, ry] = HADAP[n];
-    this.akhir = new T.Quaternion().setFromEuler(new T.Euler(.1, -.12, 0))
-      .multiply(new T.Quaternion().setFromEuler(new T.Euler(rx, ry, 0)));
+    this.akhir = sumbu(new T.Vector3(0, 1, 0), .5).multiply(ATAS[n]);
     this.fase = 'jatuh'; this.t0 = performance.now();
     return new Promise(ok => { this.ok = ok; setTimeout(() => this.selesai(), 2500); });
   }
@@ -253,7 +254,7 @@ class Dadu3D {
     } else {
       const u = Math.min(1, t / 1.15), e = 1 - Math.pow(1 - u, 3);
       y = Math.abs(Math.cos(u * Math.PI * 2.5)) * 1.55 * Math.pow(1 - u, 1.6);
-      const putar = new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 1.3, .6).normalize(), (1 - e) * Math.PI * 5);
+      const putar = sumbu(new T.Vector3(1, 1.3, .6).normalize(), (1 - e) * Math.PI * 5);
       m.quaternion.copy(putar.multiply(this.akhir));
       if (t > 2.0) s = Math.max(.01, 1 - (t - 2.0) / .22);
       if (t > 2.22) return this.selesai();
