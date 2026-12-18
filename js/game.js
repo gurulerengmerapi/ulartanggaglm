@@ -14,7 +14,7 @@ const el = (tag, kelas, teks) => {
 const simpanLokal = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const bacaLokal = k => { try { return localStorage.getItem(k); } catch { return null; } };
 
-let info, saya, papan3d, avatar3d, stopRealtime = null;
+let info, saya, papan3d, avatar3d, stopRealtime = null, stopReaksi = null;
 let online = [], barisTeman = new Map();
 let soal = null, pilihan = null, jamSoal = null, mengirim = false, bergerak = false;
 let hasilFinish = null, tertunda = null, kartuTerbuka = null;
@@ -164,6 +164,30 @@ async function beli(x) {
 }
 $('btn-beli').onclick = () => { if (dicoba && confirm(`Beli "${dicoba.nama}" seharga ${dicoba.harga} poin?`)) beli(dicoba); };
 
+// ---------- Reaksi cepat ----------
+const REAKSI = ['👋', '😂', '👏', '🔥', '😎', '❤️'];
+const reaksiTerima = new Map();
+let reaksiJeda = false;
+function onReaksi(p) {
+  if (!papan3d || !p || typeof p.id !== 'string' || !REAKSI.includes(p.e)) return;
+  const kini = Date.now();
+  if (kini - (reaksiTerima.get(p.id) || 0) < 1200) return;
+  reaksiTerima.set(p.id, kini);
+  papan3d.reaksi(p.id, p.e);
+}
+$('reaksi-nampan').replaceChildren(...REAKSI.map(e => {
+  const b = el('button', '', e); b.type = 'button'; b.setAttribute('aria-label', 'Reaksi ' + e);
+  b.onclick = () => {
+    $('reaksi-nampan').hidden = true;
+    if (reaksiJeda || !saya) return;
+    API.kirimReaksi(saya.id, e);
+    reaksiJeda = true; $('btn-reaksi').disabled = true;
+    setTimeout(() => { reaksiJeda = false; $('btn-reaksi').disabled = false; }, 2000);
+  };
+  return b;
+}));
+$('btn-reaksi').onclick = () => { $('reaksi-nampan').hidden = !$('reaksi-nampan').hidden; };
+
 // ---------- Papan ----------
 async function masukPapan() {
   try {
@@ -188,7 +212,14 @@ async function masukPapan() {
   siapkanSemuaGambar();
   stopRealtime?.();
   stopRealtime = API.realtime(saya.id, barisBerubah, onlineBerubah);
+  stopReaksi?.(); stopReaksi = API.pantauReaksi(onReaksi);
+  $('reaksi-nampan').hidden = true;
   gambarHud();
+  if (saya.login) {
+    bergerak = true; $('btn-kocok').disabled = true;
+    await tampilHadiah({ jenis: 'login', ...saya.login });
+    selesaiGerak();
+  }
   if (saya.soal) {
     if (saya.soal.bebas) { soal = saya.soal; kirim('BEBAS'); } else bukaSoal(saya.soal);
   } else if (saya.kartu) {
@@ -198,6 +229,7 @@ async function masukPapan() {
 }
 function keluarPapan() {
   stopRealtime?.(); stopRealtime = null;
+  stopReaksi?.(); stopReaksi = null;
   online = []; barisTeman.clear();
   clearInterval(jamSoal); soal = null;
   tutupKartu();
@@ -261,7 +293,9 @@ async function onlineBerubah(ids) {
 function gambarHud() {
   $('hud-nama').textContent = saya.nama;
   $('hud-inisial').textContent = saya.nama.charAt(0).toUpperCase();
-  $('hud-poin').textContent = saya.poin.toLocaleString('id-ID') + ' poin';
+  const nb = info?.beruntun;
+  $('hud-poin').textContent = saya.poin.toLocaleString('id-ID') + ' poin'
+    + (nb?.aktif && saya.beruntun > 0 ? ` · 🔥 ${saya.beruntun}/${nb.jumlah}` : '');
   $('hud-online').textContent = `Skor live · ${barisTeman.size + 1} online`;
   const semua = [...barisTeman.values()].map(r => ({ nama: r.nama, posisi: r.posisi }));
   semua.push({ nama: 'Kamu', posisi: saya.posisi });
@@ -325,6 +359,7 @@ function siapkanGambar(q) {
 }
 function bukaSoal(q) {
   soal = q; pilihan = null;
+  $('reaksi-nampan').hidden = true;
   $('soal-mapel').textContent = q.mapel;
   $('soal-dadu').textContent = 'Dadu: ' + q.dadu;
   const gambarSoal = () => {
@@ -369,6 +404,7 @@ $('btn-jawab').onclick = () => { if (pilihan) kirim(pilihan); };
 async function kirim(jawaban) {
   if (mengirim || !soal) return;
   mengirim = true;
+  const q = soal;
   const tombol = $('btn-jawab');
   tombol.disabled = true; tombol.textContent = 'Mengirim…';
   let h;
@@ -387,9 +423,14 @@ async function kirim(jawaban) {
   clearInterval(jamSoal); soal = null; mengirim = false; bergerak = true;
   $('btn-kocok').disabled = true;
   saya.poin = h.hadiah ? saya.poin : h.poin;
+  saya.beruntun = h.beruntun ?? 0;
+  if (h.bahas) await tampilBahas(q, h, jawaban);
   layar('main');
   const k = $('kabar'), maju = h.status === 'benar' || h.status === 'bebas';
-  const awalan = h.status === 'bebas' ? 'Bebas soal!' : 'Benar!';
+  const nb = info.beruntun || {};
+  const awalan = h.status === 'bebas' ? 'Bebas soal!'
+    : h.langkah_bonus ? `Benar ${nb.jumlah || 3}x berturut-turut! 🔥 Bonus +${h.langkah_bonus} langkah.`
+    : saya.beruntun > 0 ? `Benar! 🔥 ${saya.beruntun}/${nb.jumlah || 3}.` : 'Benar!';
   k.className = 'kabar ' + (maju ? 'benar' : 'salah');
   k.textContent = maju
     ? (h.jalur === 'tangga' ? `${awalan} Dapat tangga, naik ke ${h.akhir}` : h.jalur === 'ular' ? `${awalan} Tapi kena ular, turun ke ${h.akhir}` : `${awalan} Maju ke ${h.akhir}`)
@@ -415,6 +456,21 @@ async function kirim(jawaban) {
   selesaiGerak();
 }
 
+// Jawaban salah atau waktu habis: tampilkan kunci dan pembahasan dulu, baru bidak mundur
+function tampilBahas(q, h, jawaban) {
+  return new Promise(selesai => {
+    const kunci = String(h.bahas.kunci || '').toUpperCase(), waktu = h.status === 'waktu';
+    $('bahas-judul').textContent = waktu ? '⏰ Waktu habis' : '❌ Belum tepat';
+    $('bahas-kabar').textContent = waktu ? 'Kamu belum menjawab' : `Jawabanmu: ${String(jawaban || '').toUpperCase()}`;
+    const wadah = $('bahas-kunci');
+    wadah.replaceChildren(el('b', '', kunci + '. '));
+    isiKaya(wadah, q?.[kunci.toLowerCase()] || '');
+    $('bahas-teks').textContent = h.bahas.pembahasan || 'Belum ada pembahasan untuk soal ini.';
+    $('bahas').hidden = false;
+    $('bahas-lanjut').onclick = () => { $('bahas').hidden = true; selesai(); };
+  });
+}
+
 // ---------- Kartu hadiah ----------
 let lepasKartu = null;
 function tutupKartu() {
@@ -431,14 +487,21 @@ function tampilHadiah(hd) {
       maju: ['🚀', `Bonus maju ${hd.nilai} langkah!`, `Kamu meluncur ke kotak ${hd.ke}.`, 'Meluncur!'],
       bebas: ['🛡️', 'Bebas soal!', 'Kocokan berikutnya kamu langsung jalan, tanpa menjawab pertanyaan.', 'Asyik!'],
       mundur: ['💣', `Mundurkan teman ${atur.mundur || 5} kotak`, 'Pilih teman yang mau kamu mundurkan.', 'Ambil 30 poin saja'],
-      tukar: ['🔄', 'Tukar posisi', 'Pilih teman di depanmu. Kalian akan bertukar tempat.', 'Ambil 30 poin saja']
+      tukar: ['🔄', 'Tukar posisi', 'Pilih teman di depanmu. Kalian akan bertukar tempat.', 'Ambil 30 poin saja'],
+      login: ['🎁', hd.hari > 1 ? `Login ${hd.hari} hari berturut-turut!` : 'Selamat datang hari ini!',
+        `Kamu dapat ${hd.poin} poin. Main lagi besok untuk dapat ${hd.daftar?.[hd.urut % (hd.daftar?.length || 1)] ?? hd.poin} poin. Jangan sampai putus ya!`, 'Ambil hadiah!']
     }[hd.jenis];
+    $('hadiah-label').textContent = hd.jenis === 'login' ? 'HADIAH HARIAN' : 'KARTU HADIAH';
     $('hadiah-ikon').textContent = isi[0];
     $('hadiah-judul').textContent = isi[1];
     $('hadiah-ket').textContent = isi[2];
     ok.textContent = isi[3]; ok.disabled = false;
     teman.replaceChildren();
-    bunyi(hd.jenis === 'poin' ? 'beli' : 'benar');
+    if (hd.jenis === 'login') teman.replaceChildren(...(hd.daftar || []).map((n, i) => {
+      const d = el('span', 'hari' + (i + 1 === hd.urut ? ' ini' : i + 1 < hd.urut ? ' lalu' : ''));
+      d.append(el('b', '', 'H' + (i + 1)), '+' + n); return d;
+    }));
+    bunyi(hd.jenis === 'poin' || hd.jenis === 'login' ? 'beli' : 'benar');
     $('hadiah').hidden = false;
     if (hd.jenis === 'mundur' || hd.jenis === 'tukar') {
       const pakai = async target => {

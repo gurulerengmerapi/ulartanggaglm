@@ -10,6 +10,7 @@ function pesan(e) {
   return m;
 }
 
+let kanalReaksi = null;
 function supaApi() {
   const sb = window.supabase.createClient(C.SUPABASE_URL.replace(/\/+$/, ''), C.SUPABASE_ANON_KEY);
   return {
@@ -46,7 +47,15 @@ function supaApi() {
     pantauOnline(cb) {
       const ch = sb.channel('online');
       ch.on('presence', { event: 'sync' }, () => cb(Object.keys(ch.presenceState()))).subscribe();
-    }
+    },
+    // Reaksi emoji: dikirim langsung antar HP lewat Broadcast, tidak disimpan di database
+    pantauReaksi(cb) {
+      kanalReaksi = sb.channel('reaksi', { config: { broadcast: { self: true } } });
+      const k = kanalReaksi;
+      k.on('broadcast', { event: 'r' }, m => cb(m.payload || {})).subscribe();
+      return () => { sb.removeChannel(k); if (kanalReaksi === k) kanalReaksi = null; };
+    },
+    kirimReaksi(id, e) { kanalReaksi?.send({ type: 'broadcast', event: 'r', payload: { id, e } }); }
   };
 }
 

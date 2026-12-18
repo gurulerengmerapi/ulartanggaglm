@@ -96,8 +96,11 @@ const RPC = {
     db.giliran = null;
     const awal = db.saya.posisi;
     let darat, akhir, jalur = '';
+    let extra = 0;
+    db.saya.beruntun = status === 'benar' ? (db.saya.beruntun || 0) + 1 : 0;
+    if (db.saya.beruntun >= 3) { extra = 1; db.saya.beruntun = 0; }
     if (status === 'benar') {
-      darat = akhir = Math.min(100, awal + g.dadu);
+      darat = akhir = Math.min(100, awal + g.dadu + extra);
       if (db.atur.tangga[darat]) { akhir = db.atur.tangga[darat]; jalur = 'tangga'; }
       else if (db.atur.ular[darat]) { akhir = db.atur.ular[darat]; jalur = 'ular'; }
     } else darat = akhir = Math.max(1, awal - 1);
@@ -111,7 +114,9 @@ const RPC = {
       const t = finish.poin_finish + finish.poin_bonus + finish.poin_pertama;
       db.saya.poin += t; db.saya.poin_total += t; db.saya.finish++; db.saya.posisi = 1; db.riwayat = [];
     } else db.saya.posisi = akhir;
-    return { status, dadu: g.dadu, awal, darat, akhir, jalur, poin: db.saya.poin, finish };
+    return { status, dadu: g.dadu, awal, darat, akhir, jalur, poin: db.saya.poin, finish,
+      langkah_bonus: extra, beruntun: db.saya.beruntun,
+      bahas: status === 'benar' ? null : { kunci: s.kunci, pembahasan: s.pembahasan || '' } };
   },
   beli: ({ p_barang }) => {
     const b = db.barang.find(x => x.id === p_barang);
@@ -152,6 +157,7 @@ const RPC = {
   }
 };
 
+let reaksiDemo = null;
 export function demoApi() {
   return {
     demo: true,
@@ -174,6 +180,8 @@ export function demoApi() {
       }, 4500);
       return () => { clearTimeout(t0); clearInterval(t); };
     },
-    pantauOnline(cb) { cb(['bot1', 'bot3']); }
+    pantauOnline(cb) { cb(['bot1', 'bot3']); },
+    pantauReaksi(cb) { reaksiDemo = cb; return () => { reaksiDemo = null; }; },
+    kirimReaksi(id, e) { reaksiDemo?.({ id, e }); }
   };
 }

@@ -76,6 +76,8 @@
     <button id="btn-grafis" aria-label="Kualitas grafis">HD</button>
     <button data-penuh aria-label="Layar penuh"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
   </div>
+  <div id="reaksi-nampan" class="reaksi-nampan" hidden></div>
+  <button id="btn-reaksi" class="btn-reaksi" aria-label="Reaksi cepat">😀</button>
   <button id="btn-kocok" class="kocok"><span class="dadu" id="dadu" data-n="5"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><b>KOCOK</b></button>
   <div id="kabar" class="kabar" hidden></div>
 </section>
@@ -93,6 +95,17 @@
     </div>
   </div>
 </section>
+
+<div id="bahas" class="hadiah" hidden>
+  <div class="kartu-bahas">
+    <div class="bahas-kepala"><b id="bahas-judul"></b><span id="bahas-kabar"></span></div>
+    <div class="bahas-isi">
+      <div class="bahas-kotak benar"><small>Jawaban yang benar</small><div id="bahas-kunci"></div></div>
+      <div class="bahas-kotak"><small>Pembahasan</small><div id="bahas-teks"></div></div>
+    </div>
+    <button id="bahas-lanjut" class="btn kuning">LANJUT</button>
+  </div>
+</div>
 
 <section id="layar-finish" class="layar finish" hidden>
   <div class="finish-kiri">
@@ -112,7 +125,7 @@
   <div class="kartu-hadiah">
     <div class="hadiah-ikon" id="hadiah-ikon"></div>
     <div class="hadiah-isi">
-      <small>KARTU HADIAH</small>
+      <small id="hadiah-label">KARTU HADIAH</small>
       <h2 id="hadiah-judul"></h2>
       <p id="hadiah-ket"></p>
       <div id="hadiah-teman" class="hadiah-teman"></div>

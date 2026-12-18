@@ -525,7 +525,20 @@ export class Papan3D {
   cabut(id) {
     const q = this.pemain.get(id);
     if (!q) return;
+    q.gelembung?.remove();
     buang(q.badan); q.tag.remove(); this.pemain.delete(id);
+  }
+
+  // Gelembung emoji di atas karakter selama ±2,5 detik
+  reaksi(id, emoji) {
+    const q = this.pemain.get(id);
+    if (!q) return;
+    q.gelembung?.remove();
+    const g = q.gelembung = document.createElement('span');
+    g.className = 'gelembung';
+    const e = document.createElement('i'); e.textContent = emoji; g.appendChild(e);   // animasi di <i>, posisi di <span>
+    this.label.appendChild(g);
+    setTimeout(() => { if (q.gelembung === g) q.gelembung = null; g.remove(); }, 2600);
   }
 
   kosongkan() { [...this.pemain.keys()].forEach(id => this.cabut(id)); this.idSaya = null; }
@@ -554,7 +567,7 @@ export class Papan3D {
     if (!q) return;
     q.sibuk = true;
     const beda = darat - dari;
-    if (Math.abs(beda) <= 6) {
+    if (Math.abs(beda) <= 7) {
       for (let n = dari; n !== darat;) { n += Math.sign(beda); if (id === this.idSaya) this.onGerak?.('langkah'); await this.lompat(q, posKotak(n)); }
     } else await this.lompat(q, posKotak(darat), 700);
     if (akhir !== darat) {
@@ -623,6 +636,10 @@ export class Papan3D {
       const v = q.badan.position.clone(); v.y += .98; v.project(this.cam);
       q.tag.style.display = tampil && v.z < 1 ? '' : 'none';
       q.tag.style.transform = `translate(-50%,-100%) translate(${(v.x + 1) / 2 * w}px,${(1 - v.y) / 2 * h}px)`;
+      if (q.gelembung) {
+        q.gelembung.style.display = q.tag.style.display;
+        q.gelembung.style.transform = `translate(-50%,-100%) translate(${(v.x + 1) / 2 * w}px,${(1 - v.y) / 2 * h - 20}px)`;
+      }
     });
     const dt2 = kini * .001;
     if (this.guru) { this.guru.perbarui(dt, dt2); this.guru.label(this.cam, w, h); }

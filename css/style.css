@@ -173,3 +173,32 @@ body[data-layar="login"] .alat-luar, body[data-layar="profil"] .alat-luar, body[
 .hadiah-teman:empty { display: none; }
 .hadiah-teman button { min-height: 42px; border: 0; border-radius: 14px; padding: 6px 12px; background: #ede9fe; color: #4c1d95; font: 600 14px Fredoka, system-ui, sans-serif; cursor: pointer; }
 .hadiah-teman button:disabled { opacity: .5; }
+
+/* Reaksi cepat */
+.btn-reaksi { position: absolute; right: calc(max(18px, env(safe-area-inset-right)) + 124px); bottom: 24px; width: 48px; height: 48px; border-radius: 50%; border: 3px solid #fff; background: #ede9fe; font-size: 24px; line-height: 1; cursor: pointer; box-shadow: 0 4px 0 #6d28d9; padding: 0; }
+.btn-reaksi:disabled { filter: grayscale(.7); opacity: .6; }
+.reaksi-nampan { position: absolute; right: calc(max(18px, env(safe-area-inset-right)) + 124px); bottom: 84px; display: flex; gap: 6px; background: #fff; border-radius: 22px; padding: 6px 8px; box-shadow: 0 4px 14px #1e1b4b55; }
+.reaksi-nampan button { width: 44px; height: 44px; border: 0; border-radius: 14px; background: #f5f3ff; font-size: 26px; line-height: 1; cursor: pointer; padding: 0; }
+.reaksi-nampan button:active { transform: scale(.9); }
+.gelembung { position: absolute; left: 0; top: 0; font-size: 30px; line-height: 1; pointer-events: none; filter: drop-shadow(0 2px 3px #1e1b4b66); }
+.gelembung i { display: block; font-style: normal; animation: gelembung 2.6s ease-out forwards; }
+@keyframes gelembung { 0% { opacity: 0; scale: .3; } 12% { opacity: 1; scale: 1.25; } 22% { scale: 1; } 80% { opacity: 1; } 100% { opacity: 0; scale: 1; } }
+
+/* Hadiah login harian */
+.hadiah-teman .hari { min-width: 40px; padding: 4px 6px; border-radius: 10px; background: #ede9fe; color: #4c1d95; font-size: 11px; font-weight: 600; line-height: 1.25; text-align: center; }
+.hadiah-teman .hari b { display: block; font-size: 13px; }
+.hadiah-teman .hari.ini { background: #facc15; color: #1e1b4b; box-shadow: 0 0 0 2px #a16207; }
+.hadiah-teman .hari.lalu { opacity: .55; }
+
+/* Pembahasan langsung */
+.kartu-bahas { margin: auto; width: min(640px, 100%); max-height: 100%; background: #fff; border-radius: 22px; padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; color: #1e1b4b; }
+.bahas-kepala { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.bahas-kepala b { font-size: 20px; color: #b91c1c; }
+.bahas-kepala span { font-size: 13px; color: #6b7280; }
+.bahas-isi { overflow-y: auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.bahas-kotak { background: #f5f3ff; border-radius: 14px; padding: 8px 12px; font-size: 15px; line-height: 1.4; }
+.bahas-kotak.benar { background: #dcfce7; }
+.bahas-kotak small { display: block; font-weight: 700; letter-spacing: 1px; font-size: 11px; color: #4c1d95; margin-bottom: 2px; }
+.bahas-kotak.benar small { color: #166534; }
+.bahas-kotak div { white-space: pre-line; }
+.kartu-bahas .btn { align-self: stretch; }
